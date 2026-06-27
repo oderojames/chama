@@ -312,6 +312,34 @@ paths:
                 items:
                   $ref: "#/components/schemas/Member"
 
+    post:
+      operationId: addMember
+      tags: [members]
+      summary: Add a member to a chama by name and email
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: chamaId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddMemberInput"
+      responses:
+        "201":
+          description: Member added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Member"
+        "409":
+          description: Already a member
+
   /chamas/{chamaId}/members/{memberId}:
     get:
       operationId: getMember
@@ -1054,6 +1082,15 @@ components:
           $ref: "#/components/schemas/User"
         totalContributed: { type: number }
         hasReceivedPayout: { type: boolean }
+
+    AddMemberInput:
+      type: object
+      required: [firstName, lastName, email]
+      properties:
+        firstName: { type: string }
+        lastName:  { type: string }
+        email:     { type: string, format: email }
+        role:      { type: string, enum: [admin, member] }
 
     MemberUpdate:
       type: object

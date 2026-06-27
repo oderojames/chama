@@ -353,6 +353,43 @@ export const ListMembersResponse = zod.array(ListMembersResponseItem)
 
 
 /**
+ * @summary Add a member to a chama by name and email
+ */
+export const AddMemberParams = zod.object({
+  "chamaId": zod.coerce.number()
+})
+
+export const AddMemberBody = zod.object({
+  "firstName": zod.string(),
+  "lastName": zod.string(),
+  "email": zod.string().email(),
+  "role": zod.enum(['admin', 'member']).optional()
+})
+
+export const AddMemberResponse = zod.object({
+  "id": zod.number(),
+  "chamaId": zod.number(),
+  "userId": zod.number(),
+  "role": zod.enum(['creator', 'admin', 'member']),
+  "status": zod.enum(['active', 'suspended', 'left']),
+  "position": zod.number(),
+  "joinedAt": zod.coerce.date(),
+  "user": zod.object({
+  "id": zod.number(),
+  "email": zod.string(),
+  "firstName": zod.string(),
+  "lastName": zod.string(),
+  "phone": zod.string(),
+  "role": zod.enum(['user', 'admin']),
+  "avatarUrl": zod.string().nullish(),
+  "createdAt": zod.coerce.date()
+}).optional(),
+  "totalContributed": zod.number().optional(),
+  "hasReceivedPayout": zod.boolean().optional()
+})
+
+
+/**
  * @summary Get member details
  */
 export const GetMemberParams = zod.object({

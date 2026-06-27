@@ -20,6 +20,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AddMemberInput,
   AdminStats,
   AuthResponse,
   Chama,
@@ -1177,6 +1178,77 @@ export function useListMembers<TData = Awaited<ReturnType<typeof listMembers>>, 
 
 
 
+
+export const getAddMemberUrl = (chamaId: number,) => {
+
+
+
+
+  return `/api/chamas/${chamaId}/members`
+}
+
+/**
+ * @summary Add a member to a chama by name and email
+ */
+export const addMember = async (chamaId: number,
+    addMemberInput: AddMemberInput, options?: RequestInit): Promise<Member> => {
+
+  return customFetch<Member>(getAddMemberUrl(chamaId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(addMemberInput)
+  }
+);}
+
+
+
+
+export const getAddMemberMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addMember>>, TError,{chamaId: number;data: BodyType<AddMemberInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof addMember>>, TError,{chamaId: number;data: BodyType<AddMemberInput>}, TContext> => {
+
+const mutationKey = ['addMember'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addMember>>, {chamaId: number;data: BodyType<AddMemberInput>}> = (props) => {
+          const {chamaId,data} = props ?? {};
+
+          return  addMember(chamaId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddMemberMutationResult = NonNullable<Awaited<ReturnType<typeof addMember>>>
+    export type AddMemberMutationBody = BodyType<AddMemberInput>
+    export type AddMemberMutationError = ErrorType<void>
+
+    /**
+ * @summary Add a member to a chama by name and email
+ */
+export const useAddMember = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addMember>>, TError,{chamaId: number;data: BodyType<AddMemberInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof addMember>>,
+        TError,
+        {chamaId: number;data: BodyType<AddMemberInput>},
+        TContext
+      > => {
+      return useMutation(getAddMemberMutationOptions(options));
+    }
 
 export const getGetMemberUrl = (chamaId: number,
     memberId: number,) => {

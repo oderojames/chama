@@ -1,9 +1,11 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { membersTable, usersTable, contributionsTable } from "@workspace/db";
-import { eq, and, sql } from "drizzle-orm";
+import { membersTable, usersTable, contributionsTable, activityLogsTable } from "@workspace/db";
+import { eq, and, sql, max } from "drizzle-orm";
 import { requireAuth } from "../middlewares/auth";
 import { logger } from "../lib/logger";
+import bcrypt from "bcryptjs";
+import { randomBytes } from "crypto";
 
 const router = Router({ mergeParams: true });
 
@@ -31,6 +33,63 @@ router.get("/", requireAuth, async (req, res) => {
     const members = await db.query.membersTable.findMany({ where: eq(membersTable.chamaId, chamaId) });
     res.json(await Promise.all(members.map(memberRow)));
   } catch (err) { logger.error({ err }, "listMembers"); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/", requireAuth, async (req, res) => {
+  try {
+    const chamaId = parseInt(String(req.params.chamaId));
+    const { firstName, lastName, email, role } = req.body;
+
+    if (!firstName || !lastName || !email) {
+      res.status(400).json({ error: "firstName, lastName, and email are required" });
+      return;
+    }
+
+    // Find or create user by email
+    let user = await db.query.usersTable.findFirst({ where: eq(usersTable.email, email.toLowerCase()) });
+
+    if (!user) {
+      const placeholderPassword = await bcrypt.hash(randomBytes(16).toString("hex"), 10);
+      [user] = await db.insert(usersTable).values({
+        email: email.toLowerCase(),
+        passwordHash: placeholderPassword,
+        firstName,
+        lastName,
+        phone: "",
+        role: "user",
+      }).returning();
+    }
+
+    // Check already a member
+    const existing = await db.query.membersTable.findFirst({
+      where: and(eq(membersTable.chamaId, chamaId), eq(membersTable.userId, user.id)),
+    });
+    if (existing) {
+      res.status(409).json({ error: "This person is already a member of the chama" });
+      return;
+    }
+
+    // Get next position
+    const [{ maxPos }] = await db.select({ maxPos: max(membersTable.position) })
+      .from(membersTable).where(eq(membersTable.chamaId, chamaId));
+    const position = (maxPos ?? 0) + 1;
+
+    const [member] = await db.insert(membersTable).values({
+      chamaId,
+      userId: user.id,
+      role: (role as "admin" | "member") ?? "member",
+      status: "active",
+      position,
+    }).returning();
+
+    await db.insert(activityLogsTable).values({
+      chamaId,
+      type: "member_added",
+      description: `${firstName} ${lastName} was added as a member`,
+    });
+
+    res.status(201).json(await memberRow(member));
+  } catch (err) { logger.error({ err }, "addMember"); res.status(500).json({ error: "Internal server error" }); }
 });
 
 router.get("/:memberId", requireAuth, async (req, res) => {

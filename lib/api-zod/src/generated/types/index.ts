@@ -7,6 +7,8 @@
  */
 
 export * from './activityItem';
+export * from './addMemberInput';
+export * from './addMemberInputRole';
 export * from './adminStats';
 export * from './authResponse';
 export * from './chama';

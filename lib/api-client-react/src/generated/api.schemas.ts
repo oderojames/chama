@@ -204,6 +204,21 @@ export interface Member {
   hasReceivedPayout?: boolean;
 }
 
+export type AddMemberInputRole = typeof AddMemberInputRole[keyof typeof AddMemberInputRole];
+
+
+export const AddMemberInputRole = {
+  admin: 'admin',
+  member: 'member',
+} as const;
+
+export interface AddMemberInput {
+  firstName: string;
+  lastName: string;
+  email: string;
+  role?: AddMemberInputRole;
+}
+
 export type MemberUpdateRole = typeof MemberUpdateRole[keyof typeof MemberUpdateRole];
 
 
