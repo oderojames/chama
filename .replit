@@ -49,7 +49,7 @@ args = "PORT=23341 BASE_PATH=/ pnpm --filter @workspace/chama-app run dev"
 waitForPort = 23341
 
 [agent]
-stack = "PNPM_WORKSPACE"
+stack = "BEST_EFFORT_FALLBACK"
 expertMode = true
 
 [postMerge]
