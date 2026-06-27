@@ -5,6 +5,7 @@ import path from "path";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 
 const port = Number(process.env.PORT ?? "5000");
+const apiPort = Number(process.env.API_PORT ?? "8080");
 const basePath = process.env.BASE_PATH ?? "/";
 
 export default defineConfig({
@@ -46,6 +47,12 @@ export default defineConfig({
     allowedHosts: true,
     fs: {
       strict: false,
+    },
+    proxy: {
+      "/api": {
+        target: `http://localhost:${apiPort}`,
+        changeOrigin: true,
+      },
     },
   },
   preview: {
