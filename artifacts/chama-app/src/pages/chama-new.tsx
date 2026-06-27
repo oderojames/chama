@@ -9,8 +9,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Smartphone, Building2 } from "lucide-react";
 import { Link } from "wouter";
+import { cn } from "@/lib/utils";
 
 const COUNTRIES = [
   "Kenya", "Uganda", "Tanzania", "Rwanda", "Ethiopia", "Nigeria",
@@ -36,10 +37,13 @@ const CURRENCIES = [
   { value: "USD", label: "USD – US Dollar" },
 ];
 
+type PaymentMethod = "mpesa" | "bank";
+
 export default function ChamaNewPage() {
   const [, navigate] = useLocation();
   const qc = useQueryClient();
   const createChama = useCreateChama();
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("mpesa");
   const [form, setForm] = useState({
     name: "",
     description: "",
@@ -53,6 +57,7 @@ export default function ChamaNewPage() {
     paymentDeadline: "",
     penaltyAmount: "0",
     penaltyRules: "",
+    mpesaNumber: "",
     bankAccountNumber: "",
     bankName: "",
   });
@@ -70,6 +75,16 @@ export default function ChamaNewPage() {
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+
+    if (paymentMethod === "mpesa" && !form.mpesaNumber.trim()) {
+      setError("M-Pesa number is required.");
+      return;
+    }
+    if (paymentMethod === "bank" && (!form.bankAccountNumber.trim() || !form.bankName.trim())) {
+      setError("Both bank account number and bank code are required.");
+      return;
+    }
+
     createChama.mutate({
       data: {
         name: form.name,
@@ -84,8 +99,9 @@ export default function ChamaNewPage() {
         paymentDeadline: form.paymentDeadline || undefined,
         penaltyAmount: parseFloat(form.penaltyAmount) || 0,
         penaltyRules: form.penaltyRules || undefined,
-        bankAccountNumber: form.bankAccountNumber || undefined,
-        bankName: form.bankName || undefined,
+        mpesaNumber: paymentMethod === "mpesa" ? form.mpesaNumber : undefined,
+        bankAccountNumber: paymentMethod === "bank" ? form.bankAccountNumber : undefined,
+        bankName: paymentMethod === "bank" ? form.bankName : undefined,
       }
     }, {
       onSuccess: (chama) => {
@@ -231,47 +247,115 @@ export default function ChamaNewPage() {
             </CardContent>
           </Card>
 
-          {/* Bank Account & Paystack */}
+          {/* Payment Method — required */}
           <Card>
             <CardContent className="pt-6 space-y-5">
               <div>
-                <h2 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">Bank Account</h2>
+                <h2 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">
+                  Payment Method <span className="text-destructive normal-case font-normal text-xs">* required</span>
+                </h2>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Optional — providing these creates a Paystack subaccount so payouts can be settled directly to this chama's bank account.
+                  Choose how members send money to this chama.
                 </p>
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="bankAccountNumber">Bank Account Number</Label>
-                <Input
-                  id="bankAccountNumber"
-                  value={form.bankAccountNumber}
-                  onChange={update("bankAccountNumber")}
-                  placeholder="e.g. 0123456789"
-                />
+              {/* Method toggle */}
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod("mpesa")}
+                  className={cn(
+                    "flex items-center gap-2.5 rounded-lg border-2 px-4 py-3 text-left transition-colors",
+                    paymentMethod === "mpesa"
+                      ? "border-primary bg-primary/5 text-primary"
+                      : "border-border text-muted-foreground hover:border-muted-foreground/40"
+                  )}
+                >
+                  <Smartphone className="w-4 h-4 shrink-0" />
+                  <div>
+                    <p className="text-sm font-medium leading-none">M-Pesa</p>
+                    <p className="text-xs mt-0.5 opacity-70">Mobile money</p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod("bank")}
+                  className={cn(
+                    "flex items-center gap-2.5 rounded-lg border-2 px-4 py-3 text-left transition-colors",
+                    paymentMethod === "bank"
+                      ? "border-primary bg-primary/5 text-primary"
+                      : "border-border text-muted-foreground hover:border-muted-foreground/40"
+                  )}
+                >
+                  <Building2 className="w-4 h-4 shrink-0" />
+                  <div>
+                    <p className="text-sm font-medium leading-none">Bank Account</p>
+                    <p className="text-xs mt-0.5 opacity-70">Paystack subaccount</p>
+                  </div>
+                </button>
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="bankName">Bank Code</Label>
-                <Input
-                  id="bankName"
-                  value={form.bankName}
-                  onChange={update("bankName")}
-                  placeholder="e.g. 057 (Zenith Bank NG), 011 (First Bank NG)"
-                />
-                <p className="text-xs text-muted-foreground">
-                  Use your bank's Paystack code. Find all codes at{" "}
-                  <a
-                    href="https://api.paystack.co/bank"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="underline"
-                  >
-                    api.paystack.co/bank
-                  </a>
-                  . For testing, use <span className="font-mono">TEST</span> bank with account <span className="font-mono">0000000000</span>.
-                </p>
-              </div>
+              {/* M-Pesa fields */}
+              {paymentMethod === "mpesa" && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="mpesaNumber">
+                    M-Pesa Number <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    id="mpesaNumber"
+                    value={form.mpesaNumber}
+                    onChange={update("mpesaNumber")}
+                    placeholder="e.g. 0712345678"
+                    required
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Members will send contributions to this number.
+                  </p>
+                </div>
+              )}
+
+              {/* Bank fields */}
+              {paymentMethod === "bank" && (
+                <div className="space-y-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="bankAccountNumber">
+                      Bank Account Number <span className="text-destructive">*</span>
+                    </Label>
+                    <Input
+                      id="bankAccountNumber"
+                      value={form.bankAccountNumber}
+                      onChange={update("bankAccountNumber")}
+                      placeholder="e.g. 0123456789"
+                      required
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="bankName">
+                      Bank Code <span className="text-destructive">*</span>
+                    </Label>
+                    <Input
+                      id="bankName"
+                      value={form.bankName}
+                      onChange={update("bankName")}
+                      placeholder="e.g. 057 for Zenith Bank (NG), 011 for First Bank (NG)"
+                      required
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Find your bank's code at{" "}
+                      <a
+                        href="https://api.paystack.co/bank"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline"
+                      >
+                        api.paystack.co/bank
+                      </a>
+                      . A Paystack subaccount will be created automatically.
+                    </p>
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -291,7 +375,7 @@ export default function ChamaNewPage() {
                   onChange={update("penaltyAmount")}
                   placeholder="e.g. 200"
                 />
-                <p className="text-xs text-muted-foreground">Amount charged when a member makes a late contribution. Set to 0 for no penalty.</p>
+                <p className="text-xs text-muted-foreground">Amount charged for late contributions. Set to 0 for no penalty.</p>
               </div>
 
               <div className="space-y-1.5">

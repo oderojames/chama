@@ -28,6 +28,7 @@ function chamaRow(c: typeof chamasTable.$inferSelect, memberCount = 0) {
     bankAccountNumber: c.bankAccountNumber ?? null,
     bankName: c.bankName ?? null,
     paystackSubaccountCode: c.paystackSubaccountCode ?? null,
+    mpesaNumber: c.mpesaNumber ?? null,
     inviteCode: c.inviteCode,
     memberCount, createdAt: c.createdAt.toISOString(),
   };
@@ -50,12 +51,22 @@ router.post("/", requireAuth, async (req, res) => {
     const {
       name, description, contributionAmount, frequency, currency,
       maxMembers, startDate, country, meetingDay, penaltyAmount, penaltyRules,
-      bankAccountNumber, bankName,
+      bankAccountNumber, bankName, mpesaNumber,
     } = req.body;
 
-    // If bank details are provided, create a Paystack subaccount first.
+    // Require at least one payment method: bank account OR M-Pesa number.
+    const hasBankDetails = bankAccountNumber && bankName;
+    const hasMpesa = !!mpesaNumber;
+    if (!hasBankDetails && !hasMpesa) {
+      res.status(400).json({
+        error: "A payment method is required. Provide either a bank account (account number + bank code) or an M-Pesa number.",
+      });
+      return;
+    }
+
+    // If bank details provided, create a Paystack subaccount first.
     let paystackSubaccountCode: string | null = null;
-    if (bankAccountNumber && bankName) {
+    if (hasBankDetails) {
       try {
         const subaccount = await createSubaccount({
           businessName: name,
@@ -95,6 +106,7 @@ router.post("/", requireAuth, async (req, res) => {
       bankAccountNumber: bankAccountNumber ?? null,
       bankName: bankName ?? null,
       paystackSubaccountCode,
+      mpesaNumber: mpesaNumber ?? null,
       inviteCode,
       creatorId: req.user!.userId,
       status: "active",

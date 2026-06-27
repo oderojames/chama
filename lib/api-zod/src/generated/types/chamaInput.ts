@@ -26,4 +26,5 @@ export interface ChamaInput {
   penaltyRules?: string;
   bankAccountNumber?: string;
   bankName?: string;
+  mpesaNumber?: string;
 }

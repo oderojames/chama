@@ -106,6 +106,8 @@ export interface Chama {
   bankName?: string | null;
   /** @nullable */
   paystackSubaccountCode?: string | null;
+  /** @nullable */
+  mpesaNumber?: string | null;
   inviteCode: string;
   creatorId?: number;
   memberCount?: number;
@@ -141,6 +143,7 @@ export interface ChamaInput {
   penaltyRules?: string;
   bankAccountNumber?: string;
   bankName?: string;
+  mpesaNumber?: string;
 }
 
 export type ChamaUpdateStatus = typeof ChamaUpdateStatus[keyof typeof ChamaUpdateStatus];

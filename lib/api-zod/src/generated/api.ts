@@ -164,6 +164,7 @@ export const ListChamasResponseItem = zod.object({
   "bankAccountNumber": zod.string().nullish(),
   "bankName": zod.string().nullish(),
   "paystackSubaccountCode": zod.string().nullish(),
+  "mpesaNumber": zod.string().nullish(),
   "inviteCode": zod.string(),
   "creatorId": zod.number().optional(),
   "memberCount": zod.number().optional(),
@@ -199,7 +200,8 @@ export const CreateChamaBody = zod.object({
   "penaltyAmount": zod.number().min(createChamaBodyPenaltyAmountMin).optional(),
   "penaltyRules": zod.string().optional(),
   "bankAccountNumber": zod.string().optional(),
-  "bankName": zod.string().optional()
+  "bankName": zod.string().optional(),
+  "mpesaNumber": zod.string().optional()
 })
 
 export const CreateChamaResponse = zod.object({
@@ -221,6 +223,7 @@ export const CreateChamaResponse = zod.object({
   "bankAccountNumber": zod.string().nullish(),
   "bankName": zod.string().nullish(),
   "paystackSubaccountCode": zod.string().nullish(),
+  "mpesaNumber": zod.string().nullish(),
   "inviteCode": zod.string(),
   "creatorId": zod.number().optional(),
   "memberCount": zod.number().optional(),
@@ -254,6 +257,7 @@ export const JoinChamaResponse = zod.object({
   "bankAccountNumber": zod.string().nullish(),
   "bankName": zod.string().nullish(),
   "paystackSubaccountCode": zod.string().nullish(),
+  "mpesaNumber": zod.string().nullish(),
   "inviteCode": zod.string(),
   "creatorId": zod.number().optional(),
   "memberCount": zod.number().optional(),
@@ -287,6 +291,7 @@ export const GetChamaResponse = zod.object({
   "bankAccountNumber": zod.string().nullish(),
   "bankName": zod.string().nullish(),
   "paystackSubaccountCode": zod.string().nullish(),
+  "mpesaNumber": zod.string().nullish(),
   "inviteCode": zod.string(),
   "creatorId": zod.number().optional(),
   "memberCount": zod.number().optional(),
@@ -332,6 +337,7 @@ export const UpdateChamaResponse = zod.object({
   "bankAccountNumber": zod.string().nullish(),
   "bankName": zod.string().nullish(),
   "paystackSubaccountCode": zod.string().nullish(),
+  "mpesaNumber": zod.string().nullish(),
   "inviteCode": zod.string(),
   "creatorId": zod.number().optional(),
   "memberCount": zod.number().optional(),
@@ -1088,6 +1094,7 @@ export const AdminListChamasResponseItem = zod.object({
   "bankAccountNumber": zod.string().nullish(),
   "bankName": zod.string().nullish(),
   "paystackSubaccountCode": zod.string().nullish(),
+  "mpesaNumber": zod.string().nullish(),
   "inviteCode": zod.string(),
   "creatorId": zod.number().optional(),
   "memberCount": zod.number().optional(),

@@ -33,6 +33,8 @@ export interface Chama {
   bankName?: string | null;
   /** @nullable */
   paystackSubaccountCode?: string | null;
+  /** @nullable */
+  mpesaNumber?: string | null;
   inviteCode: string;
   creatorId?: number;
   memberCount?: number;

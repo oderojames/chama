@@ -25,6 +25,7 @@ export const chamasTable = pgTable("chamas", {
   bankAccountNumber: text("bank_account_number"),
   bankName: text("bank_name"),
   paystackSubaccountCode: text("paystack_subaccount_code"),
+  mpesaNumber: text("mpesa_number"),
   inviteCode: text("invite_code").notNull().unique(),
   creatorId: integer("creator_id").notNull().references(() => usersTable.id),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
