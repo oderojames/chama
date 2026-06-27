@@ -10,4 +10,5 @@ export interface CycleInput {
   startDate: string;
   endDate: string;
   disbursedTo?: number;
+  paymentDay?: number;
 }

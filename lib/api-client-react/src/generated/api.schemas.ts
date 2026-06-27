@@ -253,12 +253,15 @@ export interface Cycle {
   collectedAmount: number;
   /** @nullable */
   disbursedTo?: number | null;
+  /** @nullable */
+  paymentDay?: number | null;
 }
 
 export interface CycleInput {
   startDate: string;
   endDate: string;
   disbursedTo?: number;
+  paymentDay?: number;
 }
 
 export type ContributionStatus = typeof ContributionStatus[keyof typeof ContributionStatus];

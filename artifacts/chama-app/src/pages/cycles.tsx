@@ -5,12 +5,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import Layout from "@/components/layout";
 import ChamaNav from "@/components/chama-nav";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { Plus, Calendar } from "lucide-react";
@@ -21,6 +21,29 @@ const STATUS_COLORS: Record<string, string> = {
   completed: "bg-blue-100 text-blue-800",
 };
 
+const DAYS_OF_WEEK = [
+  { value: "0", label: "Sunday" },
+  { value: "1", label: "Monday" },
+  { value: "2", label: "Tuesday" },
+  { value: "3", label: "Wednesday" },
+  { value: "4", label: "Thursday" },
+  { value: "5", label: "Friday" },
+  { value: "6", label: "Saturday" },
+];
+
+const DAYS_OF_MONTH = Array.from({ length: 28 }, (_, i) => ({
+  value: String(i + 1),
+  label: i + 1 === 1 ? "1st" : i + 1 === 2 ? "2nd" : i + 1 === 3 ? "3rd" : `${i + 1}th`,
+}));
+
+function paymentDayLabel(frequency: string | undefined, day: number | null | undefined): string {
+  if (day == null || !frequency) return "";
+  if (frequency === "weekly" || frequency === "biweekly") {
+    return DAYS_OF_WEEK.find(d => d.value === String(day))?.label ?? "";
+  }
+  return DAYS_OF_MONTH.find(d => d.value === String(day))?.label ?? "";
+}
+
 export default function CyclesPage() {
   const { chamaId } = useParams<{ chamaId: string }>();
   const qc = useQueryClient();
@@ -28,15 +51,25 @@ export default function CyclesPage() {
   const { data: cycles, isLoading } = useListCycles(parseInt(chamaId));
   const createCycle = useCreateCycle();
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ startDate: "", endDate: "" });
+  const [form, setForm] = useState({ startDate: "", endDate: "", paymentDay: "" });
+
+  const frequency = chama?.frequency;
+  const needsPaymentDay = frequency === "weekly" || frequency === "biweekly" || frequency === "monthly";
 
   function handleCreate(e: React.FormEvent) {
     e.preventDefault();
-    createCycle.mutate({ chamaId: parseInt(chamaId), data: form }, {
+    const payload: { startDate: string; endDate: string; paymentDay?: number } = {
+      startDate: form.startDate,
+      endDate: form.endDate,
+    };
+    if (needsPaymentDay && form.paymentDay !== "") {
+      payload.paymentDay = parseInt(form.paymentDay);
+    }
+    createCycle.mutate({ chamaId: parseInt(chamaId), data: payload }, {
       onSuccess: () => {
         qc.invalidateQueries({ queryKey: getListCyclesQueryKey(parseInt(chamaId)) });
         setOpen(false);
-        setForm({ startDate: "", endDate: "" });
+        setForm({ startDate: "", endDate: "", paymentDay: "" });
       },
     });
   }
@@ -60,14 +93,74 @@ export default function CyclesPage() {
                 <form onSubmit={handleCreate} className="space-y-4">
                   <div className="space-y-1.5">
                     <Label>Start date</Label>
-                    <Input type="date" value={form.startDate} onChange={e => setForm(f => ({ ...f, startDate: e.target.value }))} required />
+                    <Input
+                      type="date"
+                      value={form.startDate}
+                      onChange={e => setForm(f => ({ ...f, startDate: e.target.value }))}
+                      required
+                    />
                   </div>
                   <div className="space-y-1.5">
                     <Label>End date</Label>
-                    <Input type="date" value={form.endDate} onChange={e => setForm(f => ({ ...f, endDate: e.target.value }))} required />
+                    <Input
+                      type="date"
+                      value={form.endDate}
+                      onChange={e => setForm(f => ({ ...f, endDate: e.target.value }))}
+                      required
+                    />
                   </div>
+
+                  {frequency === "weekly" || frequency === "biweekly" ? (
+                    <div className="space-y-1.5">
+                      <Label>Payment day</Label>
+                      <p className="text-xs text-muted-foreground">
+                        Which day of the week will members make their contributions?
+                      </p>
+                      <Select
+                        value={form.paymentDay}
+                        onValueChange={v => setForm(f => ({ ...f, paymentDay: v }))}
+                        required
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Choose a day…" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {DAYS_OF_WEEK.map(d => (
+                            <SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  ) : frequency === "monthly" ? (
+                    <div className="space-y-1.5">
+                      <Label>Payment day of month</Label>
+                      <p className="text-xs text-muted-foreground">
+                        Which date each month will members make their contributions?
+                      </p>
+                      <Select
+                        value={form.paymentDay}
+                        onValueChange={v => setForm(f => ({ ...f, paymentDay: v }))}
+                        required
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Choose a date…" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {DAYS_OF_MONTH.map(d => (
+                            <SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  ) : null}
+
                   <DialogFooter>
-                    <Button type="submit" disabled={createCycle.isPending}>{createCycle.isPending ? "Creating..." : "Create Cycle"}</Button>
+                    <Button
+                      type="submit"
+                      disabled={createCycle.isPending || (needsPaymentDay && form.paymentDay === "")}
+                    >
+                      {createCycle.isPending ? "Creating…" : "Create Cycle"}
+                    </Button>
                   </DialogFooter>
                 </form>
               </DialogContent>
@@ -87,6 +180,7 @@ export default function CyclesPage() {
           <div className="space-y-3">
             {cycles.map(cycle => {
               const pct = cycle.targetAmount > 0 ? Math.min(100, (cycle.collectedAmount / cycle.targetAmount) * 100) : 0;
+              const dayLabel = paymentDayLabel(frequency, cycle.paymentDay);
               return (
                 <Card key={cycle.id}>
                   <CardContent className="pt-4 pb-4">
@@ -96,7 +190,14 @@ export default function CyclesPage() {
                           <p className="font-semibold">Cycle {cycle.cycleNumber}</p>
                           <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${STATUS_COLORS[cycle.status]}`}>{cycle.status}</span>
                         </div>
-                        <p className="text-xs text-muted-foreground mt-0.5">{formatDate(cycle.startDate)} — {formatDate(cycle.endDate)}</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          {formatDate(cycle.startDate)} — {formatDate(cycle.endDate)}
+                        </p>
+                        {dayLabel && (
+                          <p className="text-xs text-muted-foreground mt-0.5">
+                            Payments due: <span className="font-medium text-foreground">{dayLabel}{frequency === "monthly" ? " of each month" : "s"}</span>
+                          </p>
+                        )}
                       </div>
                       <div className="text-right">
                         <p className="font-semibold text-sm">{formatCurrency(cycle.collectedAmount, chama?.currency ?? "KES")}</p>

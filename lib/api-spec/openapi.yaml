@@ -1082,6 +1082,7 @@ components:
         targetAmount:    { type: number }
         collectedAmount: { type: number }
         disbursedTo:     { type: ["integer", "null"] }
+        paymentDay:      { type: ["integer", "null"] }
 
     CycleInput:
       type: object
@@ -1090,6 +1091,7 @@ components:
         startDate:   { type: string }
         endDate:     { type: string }
         disbursedTo: { type: integer }
+        paymentDay:  { type: integer }
 
     Contribution:
       type: object

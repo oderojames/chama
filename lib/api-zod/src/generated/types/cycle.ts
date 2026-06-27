@@ -18,4 +18,6 @@ export interface Cycle {
   collectedAmount: number;
   /** @nullable */
   disbursedTo?: number | null;
+  /** @nullable */
+  paymentDay?: number | null;
 }

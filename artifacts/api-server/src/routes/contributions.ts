@@ -30,6 +30,7 @@ function cycleRow(c: typeof cyclesTable.$inferSelect) {
     startDate: c.startDate, endDate: c.endDate, status: c.status,
     targetAmount: parseFloat(c.targetAmount), collectedAmount: parseFloat(c.collectedAmount),
     disbursedTo: c.disbursedTo ?? null,
+    paymentDay: c.paymentDay ?? null,
   };
 }
 
@@ -67,10 +68,12 @@ router.post("/cycles", requireAuth, async (req, res) => {
     const existingCycles = await db.query.cyclesTable.findMany({ where: eq(cyclesTable.chamaId, chamaId) });
     const members = await db.query.membersTable.findMany({ where: and(eq(membersTable.chamaId, chamaId), eq(membersTable.status, "active")) });
     const targetAmount = parseFloat(chama.contributionAmount) * members.length;
+    const paymentDay = req.body.paymentDay != null ? parseInt(String(req.body.paymentDay)) : null;
     const [cycle] = await db.insert(cyclesTable).values({
       chamaId, cycleNumber: existingCycles.length + 1,
       startDate: req.body.startDate, endDate: req.body.endDate, status: "upcoming",
       targetAmount: String(targetAmount),
+      paymentDay: paymentDay ?? undefined,
     }).returning();
     await db.update(chamasTable).set({ currentCycle: cycle.cycleNumber }).where(eq(chamasTable.id, chamaId));
     res.status(201).json(cycleRow(cycle));

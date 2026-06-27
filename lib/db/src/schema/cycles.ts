@@ -15,6 +15,7 @@ export const cyclesTable = pgTable("cycles", {
   status: cycleStatusEnum("status").notNull().default("upcoming"),
   targetAmount: numeric("target_amount", { precision: 12, scale: 2 }).notNull(),
   collectedAmount: numeric("collected_amount", { precision: 12, scale: 2 }).notNull().default("0"),
+  paymentDay: integer("payment_day"),
   disbursedTo: integer("disbursed_to").references(() => membersTable.id),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),

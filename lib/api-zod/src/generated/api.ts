@@ -498,7 +498,8 @@ export const ListCyclesResponseItem = zod.object({
   "status": zod.enum(['upcoming', 'active', 'completed']),
   "targetAmount": zod.number(),
   "collectedAmount": zod.number(),
-  "disbursedTo": zod.number().nullish()
+  "disbursedTo": zod.number().nullish(),
+  "paymentDay": zod.number().nullish()
 })
 export const ListCyclesResponse = zod.array(ListCyclesResponseItem)
 
@@ -513,7 +514,8 @@ export const CreateCycleParams = zod.object({
 export const CreateCycleBody = zod.object({
   "startDate": zod.string(),
   "endDate": zod.string(),
-  "disbursedTo": zod.number().optional()
+  "disbursedTo": zod.number().optional(),
+  "paymentDay": zod.number().optional()
 })
 
 export const CreateCycleResponse = zod.object({
@@ -525,7 +527,8 @@ export const CreateCycleResponse = zod.object({
   "status": zod.enum(['upcoming', 'active', 'completed']),
   "targetAmount": zod.number(),
   "collectedAmount": zod.number(),
-  "disbursedTo": zod.number().nullish()
+  "disbursedTo": zod.number().nullish(),
+  "paymentDay": zod.number().nullish()
 })
 
 
@@ -546,7 +549,8 @@ export const GetCycleResponse = zod.object({
   "status": zod.enum(['upcoming', 'active', 'completed']),
   "targetAmount": zod.number(),
   "collectedAmount": zod.number(),
-  "disbursedTo": zod.number().nullish()
+  "disbursedTo": zod.number().nullish(),
+  "paymentDay": zod.number().nullish()
 })
 
 
