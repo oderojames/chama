@@ -37,6 +37,7 @@ export * from './healthStatus';
 export * from './invitation';
 export * from './invitationInput';
 export * from './invitationStatus';
+export * from './joinChamaInput';
 export * from './loginInput';
 export * from './member';
 export * from './memberRole';

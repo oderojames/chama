@@ -1,11 +1,16 @@
-import { Link } from "wouter";
-import { useListChamas, useGetMe } from "@workspace/api-client-react";
+import { useState } from "react";
+import { Link, useLocation } from "wouter";
+import { useListChamas, useGetMe, useJoinChama, getListChamasQueryKey } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
 import Layout from "@/components/layout";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Plus, Users, TrendingUp, Calendar, ArrowRight } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Plus, Users, TrendingUp, Calendar, ArrowRight, Hash } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 
 const STATUS_COLORS: Record<string, string> = {
@@ -16,13 +21,34 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 export default function DashboardPage() {
+  const [, navigate] = useLocation();
+  const qc = useQueryClient();
   const { data: me } = useGetMe();
   const { data: chamas, isLoading } = useListChamas();
+  const joinChama = useJoinChama();
+
+  const [joinOpen, setJoinOpen] = useState(false);
+  const [inviteCode, setInviteCode] = useState("");
+  const [joinError, setJoinError] = useState("");
+
+  function handleJoin(e: React.FormEvent) {
+    e.preventDefault();
+    setJoinError("");
+    joinChama.mutate({ data: { inviteCode: inviteCode.toUpperCase() } }, {
+      onSuccess: (chama) => {
+        qc.invalidateQueries({ queryKey: getListChamasQueryKey() });
+        setJoinOpen(false);
+        setInviteCode("");
+        navigate(`/chamas/${chama.id}`);
+      },
+      onError: (err: any) => setJoinError(err?.data?.error ?? "Failed to join chama"),
+    });
+  }
 
   return (
     <Layout>
       <div className="max-w-5xl mx-auto space-y-6">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
             <h1 className="text-2xl font-bold text-foreground">
               Welcome back{me ? `, ${me.firstName}` : ""}
@@ -31,9 +57,14 @@ export default function DashboardPage() {
               {chamas ? `You are part of ${chamas.length} savings group${chamas.length !== 1 ? "s" : ""}` : "Manage your savings groups"}
             </p>
           </div>
-          <Button asChild>
-            <Link href="/chamas/new"><Plus className="w-4 h-4 mr-2" />New Chama</Link>
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={() => { setJoinOpen(true); setJoinError(""); }}>
+              <Hash className="w-4 h-4 mr-2" />Join with Code
+            </Button>
+            <Button asChild>
+              <Link href="/chamas/new"><Plus className="w-4 h-4 mr-2" />New Chama</Link>
+            </Button>
+          </div>
         </div>
 
         {/* Summary cards */}
@@ -86,17 +117,22 @@ export default function DashboardPage() {
           <h2 className="text-base font-semibold mb-3 text-foreground">Your Chamas</h2>
           {isLoading ? (
             <div className="space-y-3">
-              {[1,2,3].map(i => <Skeleton key={i} className="h-24 rounded-xl" />)}
+              {[1, 2, 3].map(i => <Skeleton key={i} className="h-24 rounded-xl" />)}
             </div>
           ) : !chamas?.length ? (
             <Card className="border-dashed">
               <CardContent className="py-12 text-center">
                 <Users className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
                 <p className="font-medium text-foreground">No chamas yet</p>
-                <p className="text-sm text-muted-foreground mt-1">Create your first savings group or accept an invitation</p>
-                <Button asChild className="mt-4">
-                  <Link href="/chamas/new"><Plus className="w-4 h-4 mr-2" />Create Chama</Link>
-                </Button>
+                <p className="text-sm text-muted-foreground mt-1">Create a new savings group or join one with an invite code</p>
+                <div className="flex items-center gap-2 justify-center mt-4">
+                  <Button variant="outline" onClick={() => setJoinOpen(true)}>
+                    <Hash className="w-4 h-4 mr-2" />Join with Code
+                  </Button>
+                  <Button asChild>
+                    <Link href="/chamas/new"><Plus className="w-4 h-4 mr-2" />Create Chama</Link>
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           ) : (
@@ -134,6 +170,40 @@ export default function DashboardPage() {
           )}
         </div>
       </div>
+
+      {/* Join by invite code dialog */}
+      <Dialog open={joinOpen} onOpenChange={setJoinOpen}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Join a Chama</DialogTitle>
+            <DialogDescription>
+              Enter the invite code shared by the chama admin to join their group.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleJoin} className="space-y-4 mt-2">
+            {joinError && (
+              <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-3 py-2 text-sm text-destructive">
+                {joinError}
+              </div>
+            )}
+            <div className="space-y-1.5">
+              <Label htmlFor="inviteCode">Invite Code</Label>
+              <Input
+                id="inviteCode"
+                value={inviteCode}
+                onChange={e => setInviteCode(e.target.value.toUpperCase())}
+                placeholder="e.g. A3F2C1D8"
+                className="font-mono text-center text-lg tracking-widest uppercase"
+                maxLength={8}
+                required
+              />
+            </div>
+            <Button type="submit" className="w-full" disabled={joinChama.isPending}>
+              {joinChama.isPending ? "Joining..." : "Join Chama"}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
     </Layout>
   );
 }

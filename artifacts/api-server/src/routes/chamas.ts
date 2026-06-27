@@ -82,6 +82,43 @@ router.post("/", requireAuth, async (req, res) => {
   } catch (err) { logger.error({ err }, "createChama"); res.status(500).json({ error: "Internal server error" }); }
 });
 
+router.post("/join", requireAuth, async (req, res) => {
+  try {
+    const { inviteCode } = req.body;
+    if (!inviteCode) { res.status(400).json({ error: "inviteCode is required" }); return; }
+
+    const chama = await db.query.chamasTable.findFirst({ where: eq(chamasTable.inviteCode, String(inviteCode).toUpperCase()) });
+    if (!chama) { res.status(404).json({ error: "Invalid invite code — no chama found" }); return; }
+
+    const existing = await db.query.membersTable.findFirst({
+      where: and(eq(membersTable.chamaId, chama.id), eq(membersTable.userId, req.user!.userId)),
+    });
+    if (existing) { res.status(409).json({ error: "You are already a member of this chama" }); return; }
+
+    const [{ count: memberCount }] = await db.select({ count: sql<number>`count(*)` })
+      .from(membersTable).where(and(eq(membersTable.chamaId, chama.id), eq(membersTable.status, "active")));
+    if (Number(memberCount) >= chama.maxMembers) {
+      res.status(409).json({ error: "This chama has reached its maximum number of members" }); return;
+    }
+
+    const [{ maxPos }] = await db.select({ maxPos: sql<number>`coalesce(max(${membersTable.position}), 0)` })
+      .from(membersTable).where(eq(membersTable.chamaId, chama.id));
+
+    await db.insert(membersTable).values({
+      chamaId: chama.id, userId: req.user!.userId,
+      role: "member", status: "active", position: Number(maxPos) + 1,
+    });
+    await db.insert(activityLogsTable).values({
+      chamaId: chama.id, type: "member_joined",
+      description: `A new member joined using an invite code`,
+    });
+
+    const [{ count: newCount }] = await db.select({ count: sql<number>`count(*)` })
+      .from(membersTable).where(and(eq(membersTable.chamaId, chama.id), eq(membersTable.status, "active")));
+    res.status(201).json(chamaRow(chama, Number(newCount)));
+  } catch (err) { logger.error({ err }, "joinChama"); res.status(500).json({ error: "Internal server error" }); }
+});
+
 router.get("/:chamaId", requireAuth, async (req, res) => {
   try {
     const chamaId = parseInt(String(req.params.chamaId));

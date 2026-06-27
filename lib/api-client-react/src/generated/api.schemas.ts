@@ -204,6 +204,10 @@ export interface Member {
   hasReceivedPayout?: boolean;
 }
 
+export interface JoinChamaInput {
+  inviteCode: string;
+}
+
 export type AddMemberInputRole = typeof AddMemberInputRole[keyof typeof AddMemberInputRole];
 
 

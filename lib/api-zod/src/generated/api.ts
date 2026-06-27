@@ -218,6 +218,35 @@ export const CreateChamaResponse = zod.object({
 
 
 /**
+ * @summary Join a chama using an invite code
+ */
+export const JoinChamaBody = zod.object({
+  "inviteCode": zod.string()
+})
+
+export const JoinChamaResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "contributionAmount": zod.number(),
+  "frequency": zod.enum(['daily', 'weekly', 'biweekly', 'monthly']),
+  "currency": zod.string(),
+  "status": zod.enum(['active', 'paused', 'completed', 'draft']),
+  "maxMembers": zod.number(),
+  "currentCycle": zod.number(),
+  "startDate": zod.string().nullish(),
+  "country": zod.string(),
+  "meetingDay": zod.string().nullish(),
+  "penaltyAmount": zod.number(),
+  "penaltyRules": zod.string(),
+  "inviteCode": zod.string(),
+  "creatorId": zod.number().optional(),
+  "memberCount": zod.number().optional(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
  * @summary Get chama details
  */
 export const GetChamaParams = zod.object({

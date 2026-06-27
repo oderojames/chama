@@ -40,6 +40,7 @@ import type {
   HealthStatus,
   Invitation,
   InvitationInput,
+  JoinChamaInput,
   LoginInput,
   Member,
   MemberStanding,
@@ -805,6 +806,76 @@ export const useCreateChama = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getCreateChamaMutationOptions(options));
+    }
+
+export const getJoinChamaUrl = () => {
+
+
+
+
+  return `/api/chamas/join`
+}
+
+/**
+ * @summary Join a chama using an invite code
+ */
+export const joinChama = async (joinChamaInput: JoinChamaInput, options?: RequestInit): Promise<Chama> => {
+
+  return customFetch<Chama>(getJoinChamaUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(joinChamaInput)
+  }
+);}
+
+
+
+
+export const getJoinChamaMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof joinChama>>, TError,{data: BodyType<JoinChamaInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof joinChama>>, TError,{data: BodyType<JoinChamaInput>}, TContext> => {
+
+const mutationKey = ['joinChama'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof joinChama>>, {data: BodyType<JoinChamaInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  joinChama(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type JoinChamaMutationResult = NonNullable<Awaited<ReturnType<typeof joinChama>>>
+    export type JoinChamaMutationBody = BodyType<JoinChamaInput>
+    export type JoinChamaMutationError = ErrorType<void>
+
+    /**
+ * @summary Join a chama using an invite code
+ */
+export const useJoinChama = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof joinChama>>, TError,{data: BodyType<JoinChamaInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof joinChama>>,
+        TError,
+        {data: BodyType<JoinChamaInput>},
+        TContext
+      > => {
+      return useMutation(getJoinChamaMutationOptions(options));
     }
 
 export const getGetChamaUrl = (chamaId: number,) => {
