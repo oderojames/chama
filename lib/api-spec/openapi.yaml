@@ -1,22 +1,41 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Chama Management Platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: users
+    description: User management
+  - name: chamas
+    description: Chama groups
+  - name: members
+    description: Chama membership
+  - name: invitations
+    description: Chama invitations
+  - name: contributions
+    description: Contribution cycles and payments
+  - name: notifications
+    description: Notifications
+  - name: reports
+    description: Reports and analytics
+  - name: settings
+    description: Settings
+  - name: admin
+    description: Admin dashboard
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +43,1204 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ─── AUTH ───────────────────────────────────────────────────────────────────
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Unauthorized
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+
+  /auth/change-password:
+    post:
+      operationId: changePassword
+      tags: [auth]
+      summary: Change password
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordInput"
+      responses:
+        "200":
+          description: OK
+
+  # ─── USERS ──────────────────────────────────────────────────────────────────
+  /users/profile:
+    get:
+      operationId: getProfile
+      tags: [users]
+      summary: Get user profile
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+    patch:
+      operationId: updateProfile
+      tags: [users]
+      summary: Update user profile
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  # ─── CHAMAS ─────────────────────────────────────────────────────────────────
+  /chamas:
+    get:
+      operationId: listChamas
+      tags: [chamas]
+      summary: List chamas the current user belongs to
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Chama"
+
+    post:
+      operationId: createChama
+      tags: [chamas]
+      summary: Create a new chama
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChamaInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Chama"
+
+  /chamas/{chamaId}:
+    get:
+      operationId: getChama
+      tags: [chamas]
+      summary: Get chama details
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: chamaId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Chama"
+
+    patch:
+      operationId: updateChama
+      tags: [chamas]
+      summary: Update chama
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: chamaId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChamaUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Chama"
+
+    delete:
+      operationId: deleteChama
+      tags: [chamas]
+      summary: Delete chama
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: chamaId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /chamas/{chamaId}/summary:
+    get:
+      operationId: getChamaSummary
+      tags: [chamas]
+      summary: Get chama dashboard summary (totals, cycle info, recent activity)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: chamaId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChamaSummary"
+
+  # ─── MEMBERS ────────────────────────────────────────────────────────────────
+  /chamas/{chamaId}/members:
+    get:
+      operationId: listMembers
+      tags: [members]
+      summary: List members of a chama
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: chamaId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Member"
+
+  /chamas/{chamaId}/members/{memberId}:
+    get:
+      operationId: getMember
+      tags: [members]
+      summary: Get member details
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: chamaId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: memberId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Member"
+
+    patch:
+      operationId: updateMember
+      tags: [members]
+      summary: Update member role or status
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: chamaId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: memberId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MemberUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Member"
+
+    delete:
+      operationId: removeMember
+      tags: [members]
+      summary: Remove member from chama
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: chamaId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: memberId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Removed
+
+  # ─── INVITATIONS ────────────────────────────────────────────────────────────
+  /chamas/{chamaId}/invitations:
+    get:
+      operationId: listInvitations
+      tags: [invitations]
+      summary: List invitations for a chama
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: chamaId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Invitation"
+
+    post:
+      operationId: createInvitation
+      tags: [invitations]
+      summary: Invite someone to the chama
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: chamaId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvitationInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invitation"
+
+  /invitations/{token}/accept:
+    post:
+      operationId: acceptInvitation
+      tags: [invitations]
+      summary: Accept an invitation by token
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Member"
+
+  /invitations/{token}:
+    delete:
+      operationId: revokeInvitation
+      tags: [invitations]
+      summary: Revoke an invitation
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Revoked
+
+  # ─── CONTRIBUTIONS ───────────────────────────────────────────────────────────
+  /chamas/{chamaId}/cycles:
+    get:
+      operationId: listCycles
+      tags: [contributions]
+      summary: List contribution cycles
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: chamaId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Cycle"
+
+    post:
+      operationId: createCycle
+      tags: [contributions]
+      summary: Create a contribution cycle
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: chamaId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CycleInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cycle"
+
+  /chamas/{chamaId}/cycles/{cycleId}:
+    get:
+      operationId: getCycle
+      tags: [contributions]
+      summary: Get cycle details
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: chamaId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: cycleId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cycle"
+
+  /chamas/{chamaId}/contributions:
+    get:
+      operationId: getChamaContributions
+      tags: [contributions]
+      summary: List contributions for a chama
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: chamaId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Contribution"
+
+  /chamas/{chamaId}/contributions/initiate:
+    post:
+      operationId: initiateContribution
+      tags: [contributions]
+      summary: Initiate a Paystack payment for a contribution
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: chamaId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContributionPaymentInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaystackInitResponse"
+
+  /contributions/verify/{reference}:
+    get:
+      operationId: verifyContribution
+      tags: [contributions]
+      summary: Verify Paystack payment and record contribution
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: reference
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Contribution"
+
+  /chamas/{chamaId}/disbursements:
+    get:
+      operationId: listDisbursements
+      tags: [contributions]
+      summary: List disbursements (payout schedule)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: chamaId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Disbursement"
+
+    post:
+      operationId: createDisbursement
+      tags: [contributions]
+      summary: Record a disbursement to a member
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: chamaId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DisbursementInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Disbursement"
+
+  # ─── NOTIFICATIONS ───────────────────────────────────────────────────────────
+  /notifications:
+    get:
+      operationId: listNotifications
+      tags: [notifications]
+      summary: List notifications for current user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Notification"
+
+  /notifications/{notificationId}/read:
+    patch:
+      operationId: markNotificationRead
+      tags: [notifications]
+      summary: Mark a notification as read
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: notificationId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Notification"
+
+  /notifications/read-all:
+    patch:
+      operationId: markAllNotificationsRead
+      tags: [notifications]
+      summary: Mark all notifications as read
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+
+  # ─── REPORTS ─────────────────────────────────────────────────────────────────
+  /chamas/{chamaId}/reports/overview:
+    get:
+      operationId: getChamaReport
+      tags: [reports]
+      summary: Get chama financial report overview
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: chamaId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChamaReport"
+
+  /chamas/{chamaId}/reports/contributions-trend:
+    get:
+      operationId: getContributionsTrend
+      tags: [reports]
+      summary: Get contributions trend over time
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: chamaId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TrendPoint"
+
+  /chamas/{chamaId}/reports/member-standings:
+    get:
+      operationId: getMemberStandings
+      tags: [reports]
+      summary: Get member payment standings
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: chamaId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MemberStanding"
+
+  # ─── SETTINGS ────────────────────────────────────────────────────────────────
+  /chamas/{chamaId}/settings:
+    get:
+      operationId: getChamaSettings
+      tags: [settings]
+      summary: Get chama settings
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: chamaId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChamaSettings"
+
+    patch:
+      operationId: updateChamaSettings
+      tags: [settings]
+      summary: Update chama settings
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: chamaId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChamaSettingsUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChamaSettings"
+
+  # ─── ADMIN ───────────────────────────────────────────────────────────────────
+  /admin/stats:
+    get:
+      operationId: getAdminStats
+      tags: [admin]
+      summary: Get platform-wide admin statistics
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+
+  /admin/chamas:
+    get:
+      operationId: adminListChamas
+      tags: [admin]
+      summary: Admin list all chamas
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Chama"
+
+  /admin/users:
+    get:
+      operationId: adminListUsers
+      tags: [admin]
+      summary: Admin list all users
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
   schemas:
     HealthStatus:
       type: object
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    # ── Auth ──────────────────────────────────────────────────────────────────
+    RegisterInput:
+      type: object
+      required: [email, password, firstName, lastName, phone]
+      properties:
+        email:       { type: string, format: email }
+        password:    { type: string, minLength: 6 }
+        firstName:   { type: string }
+        lastName:    { type: string }
+        phone:       { type: string }
+
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:    { type: string, format: email }
+        password: { type: string }
+
+    AuthResponse:
+      type: object
+      required: [token, user]
+      properties:
+        token: { type: string }
+        user:
+          $ref: "#/components/schemas/User"
+
+    ChangePasswordInput:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword: { type: string }
+        newPassword:     { type: string, minLength: 6 }
+
+    # ── Users ─────────────────────────────────────────────────────────────────
+    User:
+      type: object
+      required: [id, email, firstName, lastName, phone, role, createdAt]
+      properties:
+        id:        { type: integer }
+        email:     { type: string }
+        firstName: { type: string }
+        lastName:  { type: string }
+        phone:     { type: string }
+        role:      { type: string, enum: [user, admin] }
+        avatarUrl: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+
+    UserUpdate:
+      type: object
+      properties:
+        firstName: { type: string }
+        lastName:  { type: string }
+        phone:     { type: string }
+        avatarUrl: { type: string }
+
+    # ── Chamas ────────────────────────────────────────────────────────────────
+    Chama:
+      type: object
+      required: [id, name, description, contributionAmount, frequency, currency, status, maxMembers, currentCycle, createdAt]
+      properties:
+        id:                 { type: integer }
+        name:               { type: string }
+        description:        { type: string }
+        contributionAmount: { type: number }
+        frequency:          { type: string, enum: [weekly, biweekly, monthly] }
+        currency:           { type: string }
+        status:             { type: string, enum: [active, paused, completed, draft] }
+        maxMembers:         { type: integer }
+        currentCycle:       { type: integer }
+        startDate:          { type: ["string", "null"] }
+        creatorId:          { type: integer }
+        memberCount:        { type: integer }
+        createdAt:          { type: string, format: date-time }
+
+    ChamaInput:
+      type: object
+      required: [name, description, contributionAmount, frequency, currency, maxMembers]
+      properties:
+        name:               { type: string, minLength: 2 }
+        description:        { type: string }
+        contributionAmount: { type: number, minimum: 1 }
+        frequency:          { type: string, enum: [weekly, biweekly, monthly] }
+        currency:           { type: string, default: KES }
+        maxMembers:         { type: integer, minimum: 2 }
+        startDate:          { type: string }
+
+    ChamaUpdate:
+      type: object
+      properties:
+        name:        { type: string }
+        description: { type: string }
+        status:      { type: string, enum: [active, paused, completed, draft] }
+        maxMembers:  { type: integer }
+
+    ChamaSummary:
+      type: object
+      required: [chamaId, totalCollected, totalDisbursed, activeMemberCount, currentCycle, nextContributionDate, recentActivity]
+      properties:
+        chamaId:              { type: integer }
+        totalCollected:       { type: number }
+        totalDisbursed:       { type: number }
+        activeMemberCount:    { type: integer }
+        pendingCount:         { type: integer }
+        paidCount:            { type: integer }
+        currentCycle:         { type: integer }
+        nextContributionDate: { type: ["string", "null"] }
+        recentActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActivityItem"
+
+    ActivityItem:
+      type: object
+      required: [id, type, description, createdAt]
+      properties:
+        id:          { type: integer }
+        type:        { type: string }
+        description: { type: string }
+        createdAt:   { type: string, format: date-time }
+
+    # ── Members ───────────────────────────────────────────────────────────────
+    Member:
+      type: object
+      required: [id, chamaId, userId, role, status, position, joinedAt]
+      properties:
+        id:        { type: integer }
+        chamaId:   { type: integer }
+        userId:    { type: integer }
+        role:      { type: string, enum: [creator, admin, member] }
+        status:    { type: string, enum: [active, suspended, left] }
+        position:  { type: integer }
+        joinedAt:  { type: string, format: date-time }
+        user:
+          $ref: "#/components/schemas/User"
+        totalContributed: { type: number }
+        hasReceivedPayout: { type: boolean }
+
+    MemberUpdate:
+      type: object
+      properties:
+        role:     { type: string, enum: [admin, member] }
+        status:   { type: string, enum: [active, suspended] }
+        position: { type: integer }
+
+    # ── Invitations ───────────────────────────────────────────────────────────
+    Invitation:
+      type: object
+      required: [id, chamaId, email, token, status, createdAt, expiresAt]
+      properties:
+        id:        { type: integer }
+        chamaId:   { type: integer }
+        email:     { type: string }
+        token:     { type: string }
+        status:    { type: string, enum: [pending, accepted, revoked, expired] }
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+
+    InvitationInput:
+      type: object
+      required: [email]
+      properties:
+        email: { type: string, format: email }
+
+    # ── Contributions / Cycles ────────────────────────────────────────────────
+    Cycle:
+      type: object
+      required: [id, chamaId, cycleNumber, startDate, endDate, status, targetAmount, collectedAmount]
+      properties:
+        id:              { type: integer }
+        chamaId:         { type: integer }
+        cycleNumber:     { type: integer }
+        startDate:       { type: string }
+        endDate:         { type: string }
+        status:          { type: string, enum: [upcoming, active, completed] }
+        targetAmount:    { type: number }
+        collectedAmount: { type: number }
+        disbursedTo:     { type: ["integer", "null"] }
+
+    CycleInput:
+      type: object
+      required: [startDate, endDate]
+      properties:
+        startDate:   { type: string }
+        endDate:     { type: string }
+        disbursedTo: { type: integer }
+
+    Contribution:
+      type: object
+      required: [id, chamaId, cycleId, memberId, amount, currency, status, createdAt]
+      properties:
+        id:              { type: integer }
+        chamaId:         { type: integer }
+        cycleId:         { type: integer }
+        memberId:        { type: integer }
+        amount:          { type: number }
+        currency:        { type: string }
+        status:          { type: string, enum: [pending, paid, failed, refunded] }
+        paystackRef:     { type: ["string", "null"] }
+        paidAt:          { type: ["string", "null"] }
+        createdAt:       { type: string, format: date-time }
+        member:
+          $ref: "#/components/schemas/Member"
+
+    ContributionPaymentInput:
+      type: object
+      required: [cycleId, callbackUrl]
+      properties:
+        cycleId:     { type: integer }
+        callbackUrl: { type: string }
+
+    PaystackInitResponse:
+      type: object
+      required: [authorizationUrl, reference, accessCode]
+      properties:
+        authorizationUrl: { type: string }
+        reference:        { type: string }
+        accessCode:       { type: string }
+
+    Disbursement:
+      type: object
+      required: [id, chamaId, cycleId, memberId, amount, currency, status, createdAt]
+      properties:
+        id:        { type: integer }
+        chamaId:   { type: integer }
+        cycleId:   { type: integer }
+        memberId:  { type: integer }
+        amount:    { type: number }
+        currency:  { type: string }
+        status:    { type: string, enum: [pending, completed, failed] }
+        notes:     { type: ["string", "null"] }
+        disbursedAt: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+        member:
+          $ref: "#/components/schemas/Member"
+
+    DisbursementInput:
+      type: object
+      required: [cycleId, memberId, amount]
+      properties:
+        cycleId:  { type: integer }
+        memberId: { type: integer }
+        amount:   { type: number }
+        notes:    { type: string }
+
+    # ── Notifications ─────────────────────────────────────────────────────────
+    Notification:
+      type: object
+      required: [id, userId, type, title, message, read, createdAt]
+      properties:
+        id:        { type: integer }
+        userId:    { type: integer }
+        type:      { type: string, enum: [contribution_due, payment_received, payout_received, invitation, chama_update, general] }
+        title:     { type: string }
+        message:   { type: string }
+        read:      { type: boolean }
+        chamaId:   { type: ["integer", "null"] }
+        createdAt: { type: string, format: date-time }
+
+    # ── Reports ───────────────────────────────────────────────────────────────
+    ChamaReport:
+      type: object
+      required: [chamaId, totalCollected, totalDisbursed, completedCycles, totalMembers, collectionRate, cycleBreakdown]
+      properties:
+        chamaId:         { type: integer }
+        totalCollected:  { type: number }
+        totalDisbursed:  { type: number }
+        completedCycles: { type: integer }
+        totalMembers:    { type: integer }
+        collectionRate:  { type: number }
+        cycleBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/CycleReport"
+
+    CycleReport:
+      type: object
+      required: [cycleNumber, collected, target, completionRate, disbursedTo]
+      properties:
+        cycleNumber:    { type: integer }
+        collected:      { type: number }
+        target:         { type: number }
+        completionRate: { type: number }
+        disbursedTo:    { type: ["integer", "null"] }
+
+    TrendPoint:
+      type: object
+      required: [label, amount, count]
+      properties:
+        label:  { type: string }
+        amount: { type: number }
+        count:  { type: integer }
+
+    MemberStanding:
+      type: object
+      required: [memberId, userId, firstName, lastName, totalContributed, missedCount, onTimeRate, hasReceivedPayout]
+      properties:
+        memberId:           { type: integer }
+        userId:             { type: integer }
+        firstName:          { type: string }
+        lastName:           { type: string }
+        totalContributed:   { type: number }
+        missedCount:        { type: integer }
+        onTimeRate:         { type: number }
+        hasReceivedPayout:  { type: boolean }
+
+    # ── Settings ──────────────────────────────────────────────────────────────
+    ChamaSettings:
+      type: object
+      required: [chamaId, allowLatePayments, latePenaltyAmount, autoReminders, reminderDaysBefore, allowEarlyPayment]
+      properties:
+        chamaId:             { type: integer }
+        allowLatePayments:   { type: boolean }
+        latePenaltyAmount:   { type: number }
+        autoReminders:       { type: boolean }
+        reminderDaysBefore:  { type: integer }
+        allowEarlyPayment:   { type: boolean }
+        paystackPublicKey:   { type: ["string", "null"] }
+
+    ChamaSettingsUpdate:
+      type: object
+      properties:
+        allowLatePayments:  { type: boolean }
+        latePenaltyAmount:  { type: number }
+        autoReminders:      { type: boolean }
+        reminderDaysBefore: { type: integer }
+        allowEarlyPayment:  { type: boolean }
+        paystackPublicKey:  { type: string }
+
+    # ── Admin ─────────────────────────────────────────────────────────────────
+    AdminStats:
+      type: object
+      required: [totalChamas, totalUsers, totalContributions, totalDisbursed, activeChamas, activeMemberships]
+      properties:
+        totalChamas:        { type: integer }
+        totalUsers:         { type: integer }
+        totalContributions: { type: number }
+        totalDisbursed:     { type: number }
+        activeChamas:       { type: integer }
+        activeMemberships:  { type: integer }

@@ -1,0 +1,3 @@
+- [Chama App Architecture](chama-app-arch.md) — full-stack chama/ROSCA app: Express API on port 8080, Vite React on 23341, JWT auth, Paystack payments
+- [Express 5 Route Params](express5-params.md) — params are string|string[] in Express 5; always cast with String(req.params.x) before parseInt
+- [Workflow PORT Pattern](workflow-port.md) — workflows need PORT=XXXX prefixed in the command since env vars from artifact.toml are not auto-injected
