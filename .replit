@@ -45,8 +45,8 @@ outputType = "webview"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "PORT=23341 BASE_PATH=/ pnpm --filter @workspace/chama-app run dev"
-waitForPort = 23341
+args = "PORT=5000 BASE_PATH=/ pnpm --filter @workspace/chama-app run dev"
+waitForPort = 5000
 
 [agent]
 stack = "BEST_EFFORT_FALLBACK"

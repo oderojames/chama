@@ -15,7 +15,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { MoreHorizontal, UserCheck, UserX, Users, UserPlus, X } from "lucide-react";
+import { MoreHorizontal, UserCheck, UserX, Users, UserPlus, X, Copy, Check } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { Link } from "wouter";
 
@@ -30,6 +30,38 @@ const STATUS_COLORS: Record<string, string> = {
   suspended: "bg-red-100 text-red-800",
   left: "bg-gray-100 text-gray-600",
 };
+
+function InviteCodeCard({ code }: { code: string }) {
+  const [copied, setCopied] = useState(false);
+
+  function handleCopy() {
+    navigator.clipboard.writeText(code).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  }
+
+  return (
+    <Card className="border-primary/20 bg-primary/5">
+      <CardContent className="py-4 px-5">
+        <div className="flex items-center justify-between gap-4 flex-wrap">
+          <div>
+            <p className="text-xs font-semibold text-primary uppercase tracking-wide mb-0.5">Invite Code</p>
+            <p className="text-sm text-muted-foreground">Share this code with people you want to invite</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-xl font-bold tracking-widest text-foreground bg-background border rounded-lg px-4 py-1.5">
+              {code}
+            </span>
+            <Button size="sm" variant="outline" onClick={handleCopy} className="shrink-0">
+              {copied ? <><Check className="w-3.5 h-3.5 mr-1.5 text-green-600" />Copied!</> : <><Copy className="w-3.5 h-3.5 mr-1.5" />Copy</>}
+            </Button>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
 
 export default function MembersPage() {
   const { chamaId } = useParams<{ chamaId: string }>();
@@ -88,12 +120,17 @@ export default function MembersPage() {
           <div className="flex items-center justify-between">
             <h1 className="text-xl font-bold">Members {members?.length ? `(${members.length})` : ""}</h1>
             <Button size="sm" onClick={() => { setShowForm(v => !v); setFormError(""); }}>
-              {showForm ? <><X className="w-4 h-4 mr-1.5" />Cancel</> : <><UserPlus className="w-4 h-4 mr-1.5" />Add Member</>}
+              {showForm
+                ? <><X className="w-4 h-4 mr-1.5" />Cancel</>
+                : <><UserPlus className="w-4 h-4 mr-1.5" />Add Member</>}
             </Button>
           </div>
         </div>
 
         <div className="border-b border-border"><ChamaNav chamaId={chamaId} /></div>
+
+        {/* Invite Code */}
+        {chama?.inviteCode && <InviteCodeCard code={chama.inviteCode} />}
 
         {/* Add Member Form */}
         {showForm && (
