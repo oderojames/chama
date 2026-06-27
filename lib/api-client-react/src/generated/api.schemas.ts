@@ -65,6 +65,7 @@ export type ChamaFrequency = typeof ChamaFrequency[keyof typeof ChamaFrequency];
 
 
 export const ChamaFrequency = {
+  daily: 'daily',
   weekly: 'weekly',
   biweekly: 'biweekly',
   monthly: 'monthly',
@@ -92,6 +93,12 @@ export interface Chama {
   currentCycle: number;
   /** @nullable */
   startDate?: string | null;
+  country: string;
+  /** @nullable */
+  meetingDay?: string | null;
+  penaltyAmount: number;
+  penaltyRules: string;
+  inviteCode: string;
   creatorId?: number;
   memberCount?: number;
   createdAt: string;
@@ -101,6 +108,7 @@ export type ChamaInputFrequency = typeof ChamaInputFrequency[keyof typeof ChamaI
 
 
 export const ChamaInputFrequency = {
+  daily: 'daily',
   weekly: 'weekly',
   biweekly: 'biweekly',
   monthly: 'monthly',
@@ -109,7 +117,7 @@ export const ChamaInputFrequency = {
 export interface ChamaInput {
   /** @minLength 2 */
   name: string;
-  description: string;
+  description?: string;
   /** @minimum 1 */
   contributionAmount: number;
   frequency: ChamaInputFrequency;
@@ -117,6 +125,11 @@ export interface ChamaInput {
   /** @minimum 2 */
   maxMembers: number;
   startDate?: string;
+  country?: string;
+  meetingDay?: string;
+  /** @minimum 0 */
+  penaltyAmount?: number;
+  penaltyRules?: string;
 }
 
 export type ChamaUpdateStatus = typeof ChamaUpdateStatus[keyof typeof ChamaUpdateStatus];
@@ -134,6 +147,10 @@ export interface ChamaUpdate {
   description?: string;
   status?: ChamaUpdateStatus;
   maxMembers?: number;
+  country?: string;
+  meetingDay?: string;
+  penaltyAmount?: number;
+  penaltyRules?: string;
 }
 
 export interface ActivityItem {

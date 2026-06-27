@@ -963,41 +963,54 @@ components:
     # ── Chamas ────────────────────────────────────────────────────────────────
     Chama:
       type: object
-      required: [id, name, description, contributionAmount, frequency, currency, status, maxMembers, currentCycle, createdAt]
+      required: [id, name, description, contributionAmount, frequency, currency, status, maxMembers, currentCycle, country, penaltyAmount, penaltyRules, inviteCode, createdAt]
       properties:
         id:                 { type: integer }
         name:               { type: string }
         description:        { type: string }
         contributionAmount: { type: number }
-        frequency:          { type: string, enum: [weekly, biweekly, monthly] }
+        frequency:          { type: string, enum: [daily, weekly, biweekly, monthly] }
         currency:           { type: string }
         status:             { type: string, enum: [active, paused, completed, draft] }
         maxMembers:         { type: integer }
         currentCycle:       { type: integer }
         startDate:          { type: ["string", "null"] }
+        country:            { type: string }
+        meetingDay:         { type: ["string", "null"] }
+        penaltyAmount:      { type: number }
+        penaltyRules:       { type: string }
+        inviteCode:         { type: string }
         creatorId:          { type: integer }
         memberCount:        { type: integer }
         createdAt:          { type: string, format: date-time }
 
     ChamaInput:
       type: object
-      required: [name, description, contributionAmount, frequency, currency, maxMembers]
+      required: [name, contributionAmount, frequency, currency, maxMembers]
       properties:
         name:               { type: string, minLength: 2 }
         description:        { type: string }
         contributionAmount: { type: number, minimum: 1 }
-        frequency:          { type: string, enum: [weekly, biweekly, monthly] }
+        frequency:          { type: string, enum: [daily, weekly, biweekly, monthly] }
         currency:           { type: string, default: KES }
         maxMembers:         { type: integer, minimum: 2 }
         startDate:          { type: string }
+        country:            { type: string }
+        meetingDay:         { type: string }
+        penaltyAmount:      { type: number, minimum: 0 }
+        penaltyRules:       { type: string }
 
     ChamaUpdate:
       type: object
       properties:
-        name:        { type: string }
-        description: { type: string }
-        status:      { type: string, enum: [active, paused, completed, draft] }
-        maxMembers:  { type: integer }
+        name:          { type: string }
+        description:   { type: string }
+        status:        { type: string, enum: [active, paused, completed, draft] }
+        maxMembers:    { type: integer }
+        country:       { type: string }
+        meetingDay:    { type: string }
+        penaltyAmount: { type: number }
+        penaltyRules:  { type: string }
 
     ChamaSummary:
       type: object

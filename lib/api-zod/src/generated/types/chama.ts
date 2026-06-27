@@ -20,6 +20,12 @@ export interface Chama {
   currentCycle: number;
   /** @nullable */
   startDate?: string | null;
+  country: string;
+  /** @nullable */
+  meetingDay?: string | null;
+  penaltyAmount: number;
+  penaltyRules: string;
+  inviteCode: string;
   creatorId?: number;
   memberCount?: number;
   createdAt: Date;

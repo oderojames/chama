@@ -3,7 +3,7 @@ import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { usersTable } from "./users";
 
-export const chamaFrequencyEnum = pgEnum("chama_frequency", ["weekly", "biweekly", "monthly"]);
+export const chamaFrequencyEnum = pgEnum("chama_frequency", ["daily", "weekly", "biweekly", "monthly"]);
 export const chamaStatusEnum = pgEnum("chama_status", ["active", "paused", "completed", "draft"]);
 
 export const chamasTable = pgTable("chamas", {
@@ -17,6 +17,11 @@ export const chamasTable = pgTable("chamas", {
   maxMembers: integer("max_members").notNull(),
   currentCycle: integer("current_cycle").notNull().default(0),
   startDate: text("start_date"),
+  country: text("country").notNull().default("Kenya"),
+  meetingDay: text("meeting_day"),
+  penaltyAmount: numeric("penalty_amount", { precision: 12, scale: 2 }).notNull().default("0"),
+  penaltyRules: text("penalty_rules").notNull().default(""),
+  inviteCode: text("invite_code").notNull().unique(),
   creatorId: integer("creator_id").notNull().references(() => usersTable.id),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),

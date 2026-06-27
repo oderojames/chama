@@ -12,4 +12,8 @@ export interface ChamaUpdate {
   description?: string;
   status?: ChamaUpdateStatus;
   maxMembers?: number;
+  country?: string;
+  meetingDay?: string;
+  penaltyAmount?: number;
+  penaltyRules?: string;
 }

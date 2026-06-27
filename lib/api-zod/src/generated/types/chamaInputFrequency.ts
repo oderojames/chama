@@ -10,6 +10,7 @@ export type ChamaInputFrequency = typeof ChamaInputFrequency[keyof typeof ChamaI
 
 
 export const ChamaInputFrequency = {
+  daily: 'daily',
   weekly: 'weekly',
   biweekly: 'biweekly',
   monthly: 'monthly',

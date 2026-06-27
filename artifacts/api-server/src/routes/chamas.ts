@@ -7,8 +7,13 @@ import {
 import { eq, and, sql, desc } from "drizzle-orm";
 import { requireAuth } from "../middlewares/auth";
 import { logger } from "../lib/logger";
+import { randomBytes } from "crypto";
 
 const router = Router();
+
+function generateInviteCode(): string {
+  return randomBytes(4).toString("hex").toUpperCase();
+}
 
 function chamaRow(c: typeof chamasTable.$inferSelect, memberCount = 0) {
   return {
@@ -17,6 +22,9 @@ function chamaRow(c: typeof chamasTable.$inferSelect, memberCount = 0) {
     frequency: c.frequency, currency: c.currency, status: c.status,
     maxMembers: c.maxMembers, currentCycle: c.currentCycle,
     startDate: c.startDate ?? null, creatorId: c.creatorId,
+    country: c.country, meetingDay: c.meetingDay ?? null,
+    penaltyAmount: parseFloat(c.penaltyAmount), penaltyRules: c.penaltyRules,
+    inviteCode: c.inviteCode,
     memberCount, createdAt: c.createdAt.toISOString(),
   };
 }
@@ -35,13 +43,39 @@ router.get("/", requireAuth, async (req, res) => {
 
 router.post("/", requireAuth, async (req, res) => {
   try {
-    const { name, description, contributionAmount, frequency, currency, maxMembers, startDate } = req.body;
+    const {
+      name, description, contributionAmount, frequency, currency,
+      maxMembers, startDate, country, meetingDay, penaltyAmount, penaltyRules,
+    } = req.body;
+
+    let inviteCode = generateInviteCode();
+    // Ensure uniqueness
+    let attempts = 0;
+    while (attempts < 10) {
+      const existing = await db.query.chamasTable.findFirst({ where: eq(chamasTable.inviteCode, inviteCode) });
+      if (!existing) break;
+      inviteCode = generateInviteCode();
+      attempts++;
+    }
+
     const [chama] = await db.insert(chamasTable).values({
-      name, description: description ?? "", contributionAmount: String(contributionAmount),
-      frequency, currency: currency ?? "KES", maxMembers, startDate: startDate ?? null,
-      creatorId: req.user!.userId, status: "active",
+      name,
+      description: description ?? "",
+      contributionAmount: String(contributionAmount),
+      frequency,
+      currency: currency ?? "KES",
+      maxMembers,
+      startDate: startDate ?? null,
+      country: country ?? "Kenya",
+      meetingDay: meetingDay ?? null,
+      penaltyAmount: String(penaltyAmount ?? 0),
+      penaltyRules: penaltyRules ?? "",
+      inviteCode,
+      creatorId: req.user!.userId,
+      status: "active",
     }).returning();
-    await db.insert(membersTable).values({ chamaId: chama.id, userId: req.user!.userId, role: "creator", position: 1 });
+
+    await db.insert(membersTable).values({ chamaId: chama.id, userId: req.user!.userId, role: "admin", position: 1 });
     await db.insert(chamaSettingsTable).values({ chamaId: chama.id });
     await db.insert(activityLogsTable).values({ chamaId: chama.id, type: "chama_created", description: `${name} chama was created` });
     res.status(201).json(chamaRow(chama, 1));
@@ -61,12 +95,16 @@ router.get("/:chamaId", requireAuth, async (req, res) => {
 router.patch("/:chamaId", requireAuth, async (req, res) => {
   try {
     const chamaId = parseInt(String(req.params.chamaId));
-    const { name, description, status, maxMembers } = req.body;
+    const { name, description, status, maxMembers, country, meetingDay, penaltyAmount, penaltyRules } = req.body;
     const updates: Partial<typeof chamasTable.$inferInsert> = {};
     if (name !== undefined) updates.name = name;
     if (description !== undefined) updates.description = description;
     if (status !== undefined) updates.status = status;
     if (maxMembers !== undefined) updates.maxMembers = maxMembers;
+    if (country !== undefined) updates.country = country;
+    if (meetingDay !== undefined) updates.meetingDay = meetingDay;
+    if (penaltyAmount !== undefined) updates.penaltyAmount = String(penaltyAmount);
+    if (penaltyRules !== undefined) updates.penaltyRules = penaltyRules;
     const [updated] = await db.update(chamasTable).set(updates).where(eq(chamasTable.id, chamaId)).returning();
     const [{ count }] = await db.select({ count: sql<number>`count(*)` }).from(membersTable).where(and(eq(membersTable.chamaId, chamaId), eq(membersTable.status, "active")));
     res.json(chamaRow(updated, Number(count)));
@@ -76,6 +114,14 @@ router.patch("/:chamaId", requireAuth, async (req, res) => {
 router.delete("/:chamaId", requireAuth, async (req, res) => {
   try {
     const chamaId = parseInt(String(req.params.chamaId));
+    // Only the creator/admin can delete
+    const member = await db.query.membersTable.findFirst({
+      where: and(eq(membersTable.chamaId, chamaId), eq(membersTable.userId, req.user!.userId)),
+    });
+    if (!member || member.role !== "admin") {
+      res.status(403).json({ error: "Only the chama admin can delete it" });
+      return;
+    }
     await db.delete(chamasTable).where(eq(chamasTable.id, chamaId));
     res.status(204).send();
   } catch (err) { logger.error({ err }, "deleteChama"); res.status(500).json({ error: "Internal server error" }); }

@@ -7,18 +7,47 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ArrowLeft } from "lucide-react";
 import { Link } from "wouter";
+
+const COUNTRIES = [
+  "Kenya", "Uganda", "Tanzania", "Rwanda", "Ethiopia", "Nigeria",
+  "Ghana", "South Africa", "Zambia", "Zimbabwe",
+];
+
+const MEETING_DAYS = [
+  "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",
+];
+
+const CURRENCIES = [
+  { value: "KES", label: "KES – Kenyan Shilling" },
+  { value: "UGX", label: "UGX – Ugandan Shilling" },
+  { value: "TZS", label: "TZS – Tanzanian Shilling" },
+  { value: "RWF", label: "RWF – Rwandan Franc" },
+  { value: "NGN", label: "NGN – Nigerian Naira" },
+  { value: "GHS", label: "GHS – Ghanaian Cedi" },
+  { value: "ZAR", label: "ZAR – South African Rand" },
+  { value: "USD", label: "USD – US Dollar" },
+];
 
 export default function ChamaNewPage() {
   const [, navigate] = useLocation();
   const qc = useQueryClient();
   const createChama = useCreateChama();
   const [form, setForm] = useState({
-    name: "", description: "", contributionAmount: "", frequency: "monthly",
-    currency: "KES", maxMembers: "12", startDate: "",
+    name: "",
+    description: "",
+    contributionAmount: "",
+    frequency: "monthly",
+    currency: "KES",
+    maxMembers: "12",
+    startDate: "",
+    country: "Kenya",
+    meetingDay: "",
+    penaltyAmount: "0",
+    penaltyRules: "",
   });
   const [error, setError] = useState("");
 
@@ -32,10 +61,17 @@ export default function ChamaNewPage() {
     setError("");
     createChama.mutate({
       data: {
-        name: form.name, description: form.description,
+        name: form.name,
+        description: form.description,
         contributionAmount: parseFloat(form.contributionAmount),
-        frequency: form.frequency as any, currency: form.currency,
-        maxMembers: parseInt(form.maxMembers), startDate: form.startDate || undefined,
+        frequency: form.frequency as "daily" | "weekly" | "biweekly" | "monthly",
+        currency: form.currency,
+        maxMembers: parseInt(form.maxMembers),
+        startDate: form.startDate || undefined,
+        country: form.country,
+        meetingDay: form.meetingDay || undefined,
+        penaltyAmount: parseFloat(form.penaltyAmount) || 0,
+        penaltyRules: form.penaltyRules || undefined,
       }
     }, {
       onSuccess: (chama) => {
@@ -48,7 +84,7 @@ export default function ChamaNewPage() {
 
   return (
     <Layout>
-      <div className="max-w-xl mx-auto">
+      <div className="max-w-2xl mx-auto">
         <div className="flex items-center gap-3 mb-6">
           <Button variant="ghost" size="icon" asChild>
             <Link href="/dashboard"><ArrowLeft className="w-4 h-4" /></Link>
@@ -59,13 +95,20 @@ export default function ChamaNewPage() {
           </div>
         </div>
 
-        <Card>
-          <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {error && (
+            <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-3 py-2 text-sm text-destructive">
+              {error}
+            </div>
+          )}
+
+          {/* Basic Info */}
+          <Card>
             <CardContent className="pt-6 space-y-5">
-              {error && <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-3 py-2 text-sm text-destructive">{error}</div>}
+              <h2 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">Basic Information</h2>
 
               <div className="space-y-1.5">
-                <Label htmlFor="name">Chama name</Label>
+                <Label htmlFor="name">Chama Name <span className="text-destructive">*</span></Label>
                 <Input id="name" value={form.name} onChange={update("name")} placeholder="e.g. Nairobi Women's Group" required />
               </div>
 
@@ -76,18 +119,43 @@ export default function ChamaNewPage() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="amount">Contribution amount</Label>
+                  <Label>Country <span className="text-destructive">*</span></Label>
+                  <Select value={form.country} onValueChange={v => setForm(f => ({ ...f, country: v }))}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {COUNTRIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Meeting Day</Label>
+                  <Select value={form.meetingDay} onValueChange={v => setForm(f => ({ ...f, meetingDay: v }))}>
+                    <SelectTrigger><SelectValue placeholder="Select day" /></SelectTrigger>
+                    <SelectContent>
+                      {MEETING_DAYS.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Contribution Settings */}
+          <Card>
+            <CardContent className="pt-6 space-y-5">
+              <h2 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">Contribution Settings</h2>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="amount">Contribution Amount <span className="text-destructive">*</span></Label>
                   <Input id="amount" type="number" min="1" step="any" value={form.contributionAmount} onChange={update("contributionAmount")} placeholder="e.g. 5000" required />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Currency</Label>
+                  <Label>Currency <span className="text-destructive">*</span></Label>
                   <Select value={form.currency} onValueChange={v => setForm(f => ({ ...f, currency: v }))}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="KES">KES</SelectItem>
-                      <SelectItem value="UGX">UGX</SelectItem>
-                      <SelectItem value="TZS">TZS</SelectItem>
-                      <SelectItem value="USD">USD</SelectItem>
+                      {CURRENCIES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
@@ -95,10 +163,11 @@ export default function ChamaNewPage() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label>Frequency</Label>
+                  <Label>Contribution Frequency <span className="text-destructive">*</span></Label>
                   <Select value={form.frequency} onValueChange={v => setForm(f => ({ ...f, frequency: v }))}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
+                      <SelectItem value="daily">Daily</SelectItem>
                       <SelectItem value="weekly">Weekly</SelectItem>
                       <SelectItem value="biweekly">Bi-weekly</SelectItem>
                       <SelectItem value="monthly">Monthly</SelectItem>
@@ -106,22 +175,54 @@ export default function ChamaNewPage() {
                   </Select>
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="maxMembers">Max members</Label>
-                  <Input id="maxMembers" type="number" min="2" max="100" value={form.maxMembers} onChange={update("maxMembers")} required />
+                  <Label htmlFor="maxMembers">Maximum Members <span className="text-destructive">*</span></Label>
+                  <Input id="maxMembers" type="number" min="2" max="200" value={form.maxMembers} onChange={update("maxMembers")} required />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="startDate">Start date (optional)</Label>
+                <Label htmlFor="startDate">Start Date (optional)</Label>
                 <Input id="startDate" type="date" value={form.startDate} onChange={update("startDate")} />
               </div>
-
-              <Button type="submit" className="w-full" disabled={createChama.isPending}>
-                {createChama.isPending ? "Creating..." : "Create Chama"}
-              </Button>
             </CardContent>
-          </form>
-        </Card>
+          </Card>
+
+          {/* Penalty Rules */}
+          <Card>
+            <CardContent className="pt-6 space-y-5">
+              <h2 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">Penalty Rules</h2>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="penaltyAmount">Penalty Amount (late payment fee)</Label>
+                <Input
+                  id="penaltyAmount"
+                  type="number"
+                  min="0"
+                  step="any"
+                  value={form.penaltyAmount}
+                  onChange={update("penaltyAmount")}
+                  placeholder="e.g. 200"
+                />
+                <p className="text-xs text-muted-foreground">Amount charged when a member makes a late contribution. Set to 0 for no penalty.</p>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="penaltyRules">Penalty Rules Description</Label>
+                <Textarea
+                  id="penaltyRules"
+                  value={form.penaltyRules}
+                  onChange={update("penaltyRules")}
+                  placeholder="e.g. Late payments incur a 200 KES penalty after 3 days. Repeated late payments may result in suspension."
+                  rows={3}
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Button type="submit" className="w-full" size="lg" disabled={createChama.isPending}>
+            {createChama.isPending ? "Creating..." : "Create Chama"}
+          </Button>
+        </form>
       </div>
     </Layout>
   );

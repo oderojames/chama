@@ -150,12 +150,17 @@ export const ListChamasResponseItem = zod.object({
   "name": zod.string(),
   "description": zod.string(),
   "contributionAmount": zod.number(),
-  "frequency": zod.enum(['weekly', 'biweekly', 'monthly']),
+  "frequency": zod.enum(['daily', 'weekly', 'biweekly', 'monthly']),
   "currency": zod.string(),
   "status": zod.enum(['active', 'paused', 'completed', 'draft']),
   "maxMembers": zod.number(),
   "currentCycle": zod.number(),
   "startDate": zod.string().nullish(),
+  "country": zod.string(),
+  "meetingDay": zod.string().nullish(),
+  "penaltyAmount": zod.number(),
+  "penaltyRules": zod.string(),
+  "inviteCode": zod.string(),
   "creatorId": zod.number().optional(),
   "memberCount": zod.number().optional(),
   "createdAt": zod.coerce.date()
@@ -172,16 +177,22 @@ export const createChamaBodyNameMin = 2;
 export const createChamaBodyCurrencyDefault = `KES`;
 export const createChamaBodyMaxMembersMin = 2;
 
+export const createChamaBodyPenaltyAmountMin = 0;
+
 
 
 export const CreateChamaBody = zod.object({
   "name": zod.string().min(createChamaBodyNameMin),
-  "description": zod.string(),
+  "description": zod.string().optional(),
   "contributionAmount": zod.number().min(1),
-  "frequency": zod.enum(['weekly', 'biweekly', 'monthly']),
+  "frequency": zod.enum(['daily', 'weekly', 'biweekly', 'monthly']),
   "currency": zod.string().default(createChamaBodyCurrencyDefault),
   "maxMembers": zod.number().min(createChamaBodyMaxMembersMin),
-  "startDate": zod.string().optional()
+  "startDate": zod.string().optional(),
+  "country": zod.string().optional(),
+  "meetingDay": zod.string().optional(),
+  "penaltyAmount": zod.number().min(createChamaBodyPenaltyAmountMin).optional(),
+  "penaltyRules": zod.string().optional()
 })
 
 export const CreateChamaResponse = zod.object({
@@ -189,12 +200,17 @@ export const CreateChamaResponse = zod.object({
   "name": zod.string(),
   "description": zod.string(),
   "contributionAmount": zod.number(),
-  "frequency": zod.enum(['weekly', 'biweekly', 'monthly']),
+  "frequency": zod.enum(['daily', 'weekly', 'biweekly', 'monthly']),
   "currency": zod.string(),
   "status": zod.enum(['active', 'paused', 'completed', 'draft']),
   "maxMembers": zod.number(),
   "currentCycle": zod.number(),
   "startDate": zod.string().nullish(),
+  "country": zod.string(),
+  "meetingDay": zod.string().nullish(),
+  "penaltyAmount": zod.number(),
+  "penaltyRules": zod.string(),
+  "inviteCode": zod.string(),
   "creatorId": zod.number().optional(),
   "memberCount": zod.number().optional(),
   "createdAt": zod.coerce.date()
@@ -213,12 +229,17 @@ export const GetChamaResponse = zod.object({
   "name": zod.string(),
   "description": zod.string(),
   "contributionAmount": zod.number(),
-  "frequency": zod.enum(['weekly', 'biweekly', 'monthly']),
+  "frequency": zod.enum(['daily', 'weekly', 'biweekly', 'monthly']),
   "currency": zod.string(),
   "status": zod.enum(['active', 'paused', 'completed', 'draft']),
   "maxMembers": zod.number(),
   "currentCycle": zod.number(),
   "startDate": zod.string().nullish(),
+  "country": zod.string(),
+  "meetingDay": zod.string().nullish(),
+  "penaltyAmount": zod.number(),
+  "penaltyRules": zod.string(),
+  "inviteCode": zod.string(),
   "creatorId": zod.number().optional(),
   "memberCount": zod.number().optional(),
   "createdAt": zod.coerce.date()
@@ -236,7 +257,11 @@ export const UpdateChamaBody = zod.object({
   "name": zod.string().optional(),
   "description": zod.string().optional(),
   "status": zod.enum(['active', 'paused', 'completed', 'draft']).optional(),
-  "maxMembers": zod.number().optional()
+  "maxMembers": zod.number().optional(),
+  "country": zod.string().optional(),
+  "meetingDay": zod.string().optional(),
+  "penaltyAmount": zod.number().optional(),
+  "penaltyRules": zod.string().optional()
 })
 
 export const UpdateChamaResponse = zod.object({
@@ -244,12 +269,17 @@ export const UpdateChamaResponse = zod.object({
   "name": zod.string(),
   "description": zod.string(),
   "contributionAmount": zod.number(),
-  "frequency": zod.enum(['weekly', 'biweekly', 'monthly']),
+  "frequency": zod.enum(['daily', 'weekly', 'biweekly', 'monthly']),
   "currency": zod.string(),
   "status": zod.enum(['active', 'paused', 'completed', 'draft']),
   "maxMembers": zod.number(),
   "currentCycle": zod.number(),
   "startDate": zod.string().nullish(),
+  "country": zod.string(),
+  "meetingDay": zod.string().nullish(),
+  "penaltyAmount": zod.number(),
+  "penaltyRules": zod.string(),
+  "inviteCode": zod.string(),
   "creatorId": zod.number().optional(),
   "memberCount": zod.number().optional(),
   "createdAt": zod.coerce.date()
@@ -916,12 +946,17 @@ export const AdminListChamasResponseItem = zod.object({
   "name": zod.string(),
   "description": zod.string(),
   "contributionAmount": zod.number(),
-  "frequency": zod.enum(['weekly', 'biweekly', 'monthly']),
+  "frequency": zod.enum(['daily', 'weekly', 'biweekly', 'monthly']),
   "currency": zod.string(),
   "status": zod.enum(['active', 'paused', 'completed', 'draft']),
   "maxMembers": zod.number(),
   "currentCycle": zod.number(),
   "startDate": zod.string().nullish(),
+  "country": zod.string(),
+  "meetingDay": zod.string().nullish(),
+  "penaltyAmount": zod.number(),
+  "penaltyRules": zod.string(),
+  "inviteCode": zod.string(),
   "creatorId": zod.number().optional(),
   "memberCount": zod.number().optional(),
   "createdAt": zod.coerce.date()

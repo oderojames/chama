@@ -10,7 +10,7 @@ import type { ChamaInputFrequency } from './chamaInputFrequency';
 export interface ChamaInput {
   /** @minLength 2 */
   name: string;
-  description: string;
+  description?: string;
   /** @minimum 1 */
   contributionAmount: number;
   frequency: ChamaInputFrequency;
@@ -18,4 +18,9 @@ export interface ChamaInput {
   /** @minimum 2 */
   maxMembers: number;
   startDate?: string;
+  country?: string;
+  meetingDay?: string;
+  /** @minimum 0 */
+  penaltyAmount?: number;
+  penaltyRules?: string;
 }
