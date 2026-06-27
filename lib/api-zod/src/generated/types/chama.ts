@@ -23,6 +23,8 @@ export interface Chama {
   country: string;
   /** @nullable */
   meetingDay?: string | null;
+  /** @nullable */
+  paymentDeadline?: string | null;
   penaltyAmount: number;
   penaltyRules: string;
   inviteCode: string;

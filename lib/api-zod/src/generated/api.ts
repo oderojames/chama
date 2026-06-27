@@ -158,6 +158,7 @@ export const ListChamasResponseItem = zod.object({
   "startDate": zod.string().nullish(),
   "country": zod.string(),
   "meetingDay": zod.string().nullish(),
+  "paymentDeadline": zod.string().nullish(),
   "penaltyAmount": zod.number(),
   "penaltyRules": zod.string(),
   "inviteCode": zod.string(),
@@ -191,6 +192,7 @@ export const CreateChamaBody = zod.object({
   "startDate": zod.string().optional(),
   "country": zod.string().optional(),
   "meetingDay": zod.string().optional(),
+  "paymentDeadline": zod.string().optional(),
   "penaltyAmount": zod.number().min(createChamaBodyPenaltyAmountMin).optional(),
   "penaltyRules": zod.string().optional()
 })
@@ -208,6 +210,7 @@ export const CreateChamaResponse = zod.object({
   "startDate": zod.string().nullish(),
   "country": zod.string(),
   "meetingDay": zod.string().nullish(),
+  "paymentDeadline": zod.string().nullish(),
   "penaltyAmount": zod.number(),
   "penaltyRules": zod.string(),
   "inviteCode": zod.string(),
@@ -237,6 +240,7 @@ export const JoinChamaResponse = zod.object({
   "startDate": zod.string().nullish(),
   "country": zod.string(),
   "meetingDay": zod.string().nullish(),
+  "paymentDeadline": zod.string().nullish(),
   "penaltyAmount": zod.number(),
   "penaltyRules": zod.string(),
   "inviteCode": zod.string(),
@@ -266,6 +270,7 @@ export const GetChamaResponse = zod.object({
   "startDate": zod.string().nullish(),
   "country": zod.string(),
   "meetingDay": zod.string().nullish(),
+  "paymentDeadline": zod.string().nullish(),
   "penaltyAmount": zod.number(),
   "penaltyRules": zod.string(),
   "inviteCode": zod.string(),
@@ -289,6 +294,7 @@ export const UpdateChamaBody = zod.object({
   "maxMembers": zod.number().optional(),
   "country": zod.string().optional(),
   "meetingDay": zod.string().optional(),
+  "paymentDeadline": zod.string().optional(),
   "penaltyAmount": zod.number().optional(),
   "penaltyRules": zod.string().optional()
 })
@@ -306,6 +312,7 @@ export const UpdateChamaResponse = zod.object({
   "startDate": zod.string().nullish(),
   "country": zod.string(),
   "meetingDay": zod.string().nullish(),
+  "paymentDeadline": zod.string().nullish(),
   "penaltyAmount": zod.number(),
   "penaltyRules": zod.string(),
   "inviteCode": zod.string(),
@@ -1020,6 +1027,7 @@ export const AdminListChamasResponseItem = zod.object({
   "startDate": zod.string().nullish(),
   "country": zod.string(),
   "meetingDay": zod.string().nullish(),
+  "paymentDeadline": zod.string().nullish(),
   "penaltyAmount": zod.number(),
   "penaltyRules": zod.string(),
   "inviteCode": zod.string(),

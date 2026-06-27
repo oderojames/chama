@@ -20,6 +20,7 @@ export interface ChamaInput {
   startDate?: string;
   country?: string;
   meetingDay?: string;
+  paymentDeadline?: string;
   /** @minimum 0 */
   penaltyAmount?: number;
   penaltyRules?: string;

@@ -31,7 +31,6 @@ export default function ChamaSettingsPage() {
   const [settForm, setSettForm] = useState({
     allowLatePayments: true, latePenaltyAmount: 0,
     autoReminders: true, reminderDaysBefore: 3, allowEarlyPayment: true,
-    paystackPublicKey: "",
   });
 
   useEffect(() => {
@@ -42,7 +41,7 @@ export default function ChamaSettingsPage() {
     if (settings) setSettForm({
       allowLatePayments: settings.allowLatePayments, latePenaltyAmount: settings.latePenaltyAmount,
       autoReminders: settings.autoReminders, reminderDaysBefore: settings.reminderDaysBefore,
-      allowEarlyPayment: settings.allowEarlyPayment, paystackPublicKey: settings.paystackPublicKey ?? "",
+      allowEarlyPayment: settings.allowEarlyPayment,
     });
   }, [settings]);
 
@@ -139,12 +138,6 @@ export default function ChamaSettingsPage() {
                       <Input type="number" min={1} max={14} value={settForm.reminderDaysBefore} onChange={e => setSettForm(f => ({ ...f, reminderDaysBefore: parseInt(e.target.value) }))} />
                     </div>
                   )}
-                  <Separator />
-                  <div className="space-y-1.5">
-                    <Label>Paystack Public Key (optional)</Label>
-                    <Input value={settForm.paystackPublicKey} onChange={e => setSettForm(f => ({ ...f, paystackPublicKey: e.target.value }))} placeholder="pk_test_..." />
-                    <p className="text-xs text-muted-foreground">Used for payment processing in this chama</p>
-                  </div>
                   <Button type="submit" disabled={updateSettings.isPending}>{updateSettings.isPending ? "Saving..." : "Save Settings"}</Button>
                 </CardContent>
               </form>

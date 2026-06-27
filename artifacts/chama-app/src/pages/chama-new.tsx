@@ -17,9 +17,13 @@ const COUNTRIES = [
   "Ghana", "South Africa", "Zambia", "Zimbabwe",
 ];
 
-const MEETING_DAYS = [
-  "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",
-];
+const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+const MONTH_DAYS = Array.from({ length: 28 }, (_, i) => {
+  const n = i + 1;
+  const suffix = n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th";
+  return { value: String(n), label: `${n}${suffix} of every month` };
+});
 
 const CURRENCIES = [
   { value: "KES", label: "KES – Kenyan Shilling" },
@@ -46,6 +50,7 @@ export default function ChamaNewPage() {
     startDate: "",
     country: "Kenya",
     meetingDay: "",
+    paymentDeadline: "",
     penaltyAmount: "0",
     penaltyRules: "",
   });
@@ -54,6 +59,10 @@ export default function ChamaNewPage() {
   function update(k: string) {
     return (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
       setForm(f => ({ ...f, [k]: e.target.value }));
+  }
+
+  function handleFrequencyChange(v: string) {
+    setForm(f => ({ ...f, frequency: v, paymentDeadline: "" }));
   }
 
   function handleSubmit(e: React.FormEvent) {
@@ -70,6 +79,7 @@ export default function ChamaNewPage() {
         startDate: form.startDate || undefined,
         country: form.country,
         meetingDay: form.meetingDay || undefined,
+        paymentDeadline: form.paymentDeadline || undefined,
         penaltyAmount: parseFloat(form.penaltyAmount) || 0,
         penaltyRules: form.penaltyRules || undefined,
       }
@@ -81,6 +91,9 @@ export default function ChamaNewPage() {
       onError: (err: any) => setError(err?.data?.error ?? "Failed to create chama"),
     });
   }
+
+  const showWeeklyDeadline = form.frequency === "weekly" || form.frequency === "biweekly";
+  const showMonthlyDeadline = form.frequency === "monthly";
 
   return (
     <Layout>
@@ -128,11 +141,12 @@ export default function ChamaNewPage() {
                   </Select>
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Meeting Day</Label>
-                  <Select value={form.meetingDay} onValueChange={v => setForm(f => ({ ...f, meetingDay: v }))}>
-                    <SelectTrigger><SelectValue placeholder="Select day" /></SelectTrigger>
+                  <Label>Meeting Day <span className="text-muted-foreground text-xs">(optional)</span></Label>
+                  <Select value={form.meetingDay} onValueChange={v => setForm(f => ({ ...f, meetingDay: v === "_none" ? "" : v }))}>
+                    <SelectTrigger><SelectValue placeholder="Not set" /></SelectTrigger>
                     <SelectContent>
-                      {MEETING_DAYS.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}
+                      <SelectItem value="_none">Not set</SelectItem>
+                      {WEEKDAYS.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
@@ -164,7 +178,7 @@ export default function ChamaNewPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <Label>Contribution Frequency <span className="text-destructive">*</span></Label>
-                  <Select value={form.frequency} onValueChange={v => setForm(f => ({ ...f, frequency: v }))}>
+                  <Select value={form.frequency} onValueChange={handleFrequencyChange}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="daily">Daily</SelectItem>
@@ -180,8 +194,35 @@ export default function ChamaNewPage() {
                 </div>
               </div>
 
+              {/* Payment deadline — conditional on frequency */}
+              {showMonthlyDeadline && (
+                <div className="space-y-1.5">
+                  <Label>Payment Deadline <span className="text-destructive">*</span></Label>
+                  <Select value={form.paymentDeadline} onValueChange={v => setForm(f => ({ ...f, paymentDeadline: v }))}>
+                    <SelectTrigger><SelectValue placeholder="Select day of the month" /></SelectTrigger>
+                    <SelectContent>
+                      {MONTH_DAYS.map(d => <SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">Members must pay by this date each month</p>
+                </div>
+              )}
+
+              {showWeeklyDeadline && (
+                <div className="space-y-1.5">
+                  <Label>Payment Due Day <span className="text-destructive">*</span></Label>
+                  <Select value={form.paymentDeadline} onValueChange={v => setForm(f => ({ ...f, paymentDeadline: v }))}>
+                    <SelectTrigger><SelectValue placeholder="Select day of the week" /></SelectTrigger>
+                    <SelectContent>
+                      {WEEKDAYS.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">Members must pay by this day each week</p>
+                </div>
+              )}
+
               <div className="space-y-1.5">
-                <Label htmlFor="startDate">Start Date (optional)</Label>
+                <Label htmlFor="startDate">Start Date <span className="text-muted-foreground text-xs">(optional)</span></Label>
                 <Input id="startDate" type="date" value={form.startDate} onChange={update("startDate")} />
               </div>
             </CardContent>
@@ -212,7 +253,7 @@ export default function ChamaNewPage() {
                   id="penaltyRules"
                   value={form.penaltyRules}
                   onChange={update("penaltyRules")}
-                  placeholder="e.g. Late payments incur a 200 KES penalty after 3 days. Repeated late payments may result in suspension."
+                  placeholder="e.g. Late payments incur a 200 KES penalty after 3 days."
                   rows={3}
                 />
               </div>

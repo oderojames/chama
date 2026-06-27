@@ -19,6 +19,7 @@ export const chamasTable = pgTable("chamas", {
   startDate: text("start_date"),
   country: text("country").notNull().default("Kenya"),
   meetingDay: text("meeting_day"),
+  paymentDeadline: text("payment_deadline"),
   penaltyAmount: numeric("penalty_amount", { precision: 12, scale: 2 }).notNull().default("0"),
   penaltyRules: text("penalty_rules").notNull().default(""),
   inviteCode: text("invite_code").notNull().unique(),

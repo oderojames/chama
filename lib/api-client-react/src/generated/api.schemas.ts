@@ -96,6 +96,8 @@ export interface Chama {
   country: string;
   /** @nullable */
   meetingDay?: string | null;
+  /** @nullable */
+  paymentDeadline?: string | null;
   penaltyAmount: number;
   penaltyRules: string;
   inviteCode: string;
@@ -127,6 +129,7 @@ export interface ChamaInput {
   startDate?: string;
   country?: string;
   meetingDay?: string;
+  paymentDeadline?: string;
   /** @minimum 0 */
   penaltyAmount?: number;
   penaltyRules?: string;
@@ -149,6 +152,7 @@ export interface ChamaUpdate {
   maxMembers?: number;
   country?: string;
   meetingDay?: string;
+  paymentDeadline?: string;
   penaltyAmount?: number;
   penaltyRules?: string;
 }

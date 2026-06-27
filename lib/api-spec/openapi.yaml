@@ -1030,6 +1030,7 @@ components:
         startDate:          { type: ["string", "null"] }
         country:            { type: string }
         meetingDay:         { type: ["string", "null"] }
+        paymentDeadline:    { type: ["string", "null"] }
         penaltyAmount:      { type: number }
         penaltyRules:       { type: string }
         inviteCode:         { type: string }
@@ -1050,6 +1051,7 @@ components:
         startDate:          { type: string }
         country:            { type: string }
         meetingDay:         { type: string }
+        paymentDeadline:    { type: string }
         penaltyAmount:      { type: number, minimum: 0 }
         penaltyRules:       { type: string }
 
@@ -1061,9 +1063,10 @@ components:
         status:        { type: string, enum: [active, paused, completed, draft] }
         maxMembers:    { type: integer }
         country:       { type: string }
-        meetingDay:    { type: string }
-        penaltyAmount: { type: number }
-        penaltyRules:  { type: string }
+        meetingDay:       { type: string }
+        paymentDeadline:  { type: string }
+        penaltyAmount:    { type: number }
+        penaltyRules:     { type: string }
 
     ChamaSummary:
       type: object
