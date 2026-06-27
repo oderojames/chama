@@ -50,6 +50,8 @@ export * from './notification';
 export * from './notificationType';
 export * from './paystackInitResponse';
 export * from './registerInput';
+export * from './reorderMembersInput';
+export * from './reorderMembersInputPositionsItem';
 export * from './trendPoint';
 export * from './user';
 export * from './userRole';

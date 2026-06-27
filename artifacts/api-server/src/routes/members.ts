@@ -92,6 +92,25 @@ router.post("/", requireAuth, async (req, res) => {
   } catch (err) { logger.error({ err }, "addMember"); res.status(500).json({ error: "Internal server error" }); }
 });
 
+router.patch("/reorder", requireAuth, async (req, res) => {
+  try {
+    const chamaId = parseInt(String(req.params.chamaId));
+    const { positions } = req.body as { positions: { memberId: number; position: number }[] };
+    if (!Array.isArray(positions) || positions.length === 0) {
+      res.status(400).json({ error: "positions array is required" }); return;
+    }
+    await Promise.all(
+      positions.map(({ memberId, position }) =>
+        db.update(membersTable)
+          .set({ position })
+          .where(and(eq(membersTable.id, memberId), eq(membersTable.chamaId, chamaId)))
+      )
+    );
+    const members = await db.query.membersTable.findMany({ where: eq(membersTable.chamaId, chamaId) });
+    res.json(await Promise.all(members.map(memberRow)));
+  } catch (err) { logger.error({ err }, "reorderMembers"); res.status(500).json({ error: "Internal server error" }); }
+});
+
 router.get("/:memberId", requireAuth, async (req, res) => {
   try {
     const chamaId = parseInt(String(req.params.chamaId));

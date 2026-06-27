@@ -4,7 +4,7 @@ import { z } from "zod/v4";
 import { usersTable } from "./users";
 import { chamasTable } from "./chamas";
 
-export const memberRoleEnum = pgEnum("member_role", ["creator", "admin", "member"]);
+export const memberRoleEnum = pgEnum("member_role", ["creator", "admin", "treasurer", "member"]);
 export const memberStatusEnum = pgEnum("member_status", ["active", "suspended", "left"]);
 
 export const membersTable = pgTable("members", {

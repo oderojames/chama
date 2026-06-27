@@ -365,6 +365,35 @@ paths:
         "409":
           description: Already a member
 
+  /chamas/{chamaId}/members/reorder:
+    patch:
+      operationId: reorderMembers
+      tags: [members]
+      summary: Bulk-update rotation positions for all members
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: chamaId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReorderMembersInput"
+      responses:
+        "200":
+          description: Updated member list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Member"
+
   /chamas/{chamaId}/members/{memberId}:
     get:
       operationId: getMember
@@ -1102,7 +1131,7 @@ components:
         id:        { type: integer }
         chamaId:   { type: integer }
         userId:    { type: integer }
-        role:      { type: string, enum: [creator, admin, member] }
+        role:      { type: string, enum: [creator, admin, treasurer, member] }
         status:    { type: string, enum: [active, suspended, left] }
         position:  { type: integer }
         joinedAt:  { type: string, format: date-time }
@@ -1129,9 +1158,22 @@ components:
     MemberUpdate:
       type: object
       properties:
-        role:     { type: string, enum: [admin, member] }
+        role:     { type: string, enum: [admin, treasurer, member] }
         status:   { type: string, enum: [active, suspended] }
         position: { type: integer }
+
+    ReorderMembersInput:
+      type: object
+      required: [positions]
+      properties:
+        positions:
+          type: array
+          items:
+            type: object
+            required: [memberId, position]
+            properties:
+              memberId: { type: integer }
+              position: { type: integer }
 
     # ── Invitations ───────────────────────────────────────────────────────────
     Invitation:

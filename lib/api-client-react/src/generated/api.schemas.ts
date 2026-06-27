@@ -183,6 +183,7 @@ export type MemberRole = typeof MemberRole[keyof typeof MemberRole];
 export const MemberRole = {
   creator: 'creator',
   admin: 'admin',
+  treasurer: 'treasurer',
   member: 'member',
 } as const;
 
@@ -232,6 +233,7 @@ export type MemberUpdateRole = typeof MemberUpdateRole[keyof typeof MemberUpdate
 
 export const MemberUpdateRole = {
   admin: 'admin',
+  treasurer: 'treasurer',
   member: 'member',
 } as const;
 
@@ -247,6 +249,15 @@ export interface MemberUpdate {
   role?: MemberUpdateRole;
   status?: MemberUpdateStatus;
   position?: number;
+}
+
+export type ReorderMembersInputPositionsItem = {
+  memberId: number;
+  position: number;
+};
+
+export interface ReorderMembersInput {
+  positions: ReorderMembersInputPositionsItem[];
 }
 
 export type InvitationStatus = typeof InvitationStatus[keyof typeof InvitationStatus];

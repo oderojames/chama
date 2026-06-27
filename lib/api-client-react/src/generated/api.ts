@@ -48,6 +48,7 @@ import type {
   Notification,
   PaystackInitResponse,
   RegisterInput,
+  ReorderMembersInput,
   TrendPoint,
   User,
   UserUpdate
@@ -1319,6 +1320,77 @@ export const useAddMember = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getAddMemberMutationOptions(options));
+    }
+
+export const getReorderMembersUrl = (chamaId: number,) => {
+
+
+
+
+  return `/api/chamas/${chamaId}/members/reorder`
+}
+
+/**
+ * @summary Bulk-update rotation positions for all members
+ */
+export const reorderMembers = async (chamaId: number,
+    reorderMembersInput: ReorderMembersInput, options?: RequestInit): Promise<Member[]> => {
+
+  return customFetch<Member[]>(getReorderMembersUrl(chamaId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(reorderMembersInput)
+  }
+);}
+
+
+
+
+export const getReorderMembersMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reorderMembers>>, TError,{chamaId: number;data: BodyType<ReorderMembersInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reorderMembers>>, TError,{chamaId: number;data: BodyType<ReorderMembersInput>}, TContext> => {
+
+const mutationKey = ['reorderMembers'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reorderMembers>>, {chamaId: number;data: BodyType<ReorderMembersInput>}> = (props) => {
+          const {chamaId,data} = props ?? {};
+
+          return  reorderMembers(chamaId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReorderMembersMutationResult = NonNullable<Awaited<ReturnType<typeof reorderMembers>>>
+    export type ReorderMembersMutationBody = BodyType<ReorderMembersInput>
+    export type ReorderMembersMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Bulk-update rotation positions for all members
+ */
+export const useReorderMembers = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reorderMembers>>, TError,{chamaId: number;data: BodyType<ReorderMembersInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof reorderMembers>>,
+        TError,
+        {chamaId: number;data: BodyType<ReorderMembersInput>},
+        TContext
+      > => {
+      return useMutation(getReorderMembersMutationOptions(options));
     }
 
 export const getGetMemberUrl = (chamaId: number,

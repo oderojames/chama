@@ -368,7 +368,7 @@ export const ListMembersResponseItem = zod.object({
   "id": zod.number(),
   "chamaId": zod.number(),
   "userId": zod.number(),
-  "role": zod.enum(['creator', 'admin', 'member']),
+  "role": zod.enum(['creator', 'admin', 'treasurer', 'member']),
   "status": zod.enum(['active', 'suspended', 'left']),
   "position": zod.number(),
   "joinedAt": zod.coerce.date(),
@@ -406,7 +406,7 @@ export const AddMemberResponse = zod.object({
   "id": zod.number(),
   "chamaId": zod.number(),
   "userId": zod.number(),
-  "role": zod.enum(['creator', 'admin', 'member']),
+  "role": zod.enum(['creator', 'admin', 'treasurer', 'member']),
   "status": zod.enum(['active', 'suspended', 'left']),
   "position": zod.number(),
   "joinedAt": zod.coerce.date(),
@@ -426,6 +426,44 @@ export const AddMemberResponse = zod.object({
 
 
 /**
+ * @summary Bulk-update rotation positions for all members
+ */
+export const ReorderMembersParams = zod.object({
+  "chamaId": zod.coerce.number()
+})
+
+export const ReorderMembersBody = zod.object({
+  "positions": zod.array(zod.object({
+  "memberId": zod.number(),
+  "position": zod.number()
+}))
+})
+
+export const ReorderMembersResponseItem = zod.object({
+  "id": zod.number(),
+  "chamaId": zod.number(),
+  "userId": zod.number(),
+  "role": zod.enum(['creator', 'admin', 'treasurer', 'member']),
+  "status": zod.enum(['active', 'suspended', 'left']),
+  "position": zod.number(),
+  "joinedAt": zod.coerce.date(),
+  "user": zod.object({
+  "id": zod.number(),
+  "email": zod.string(),
+  "firstName": zod.string(),
+  "lastName": zod.string(),
+  "phone": zod.string(),
+  "role": zod.enum(['user', 'admin']),
+  "avatarUrl": zod.string().nullish(),
+  "createdAt": zod.coerce.date()
+}).optional(),
+  "totalContributed": zod.number().optional(),
+  "hasReceivedPayout": zod.boolean().optional()
+})
+export const ReorderMembersResponse = zod.array(ReorderMembersResponseItem)
+
+
+/**
  * @summary Get member details
  */
 export const GetMemberParams = zod.object({
@@ -437,7 +475,7 @@ export const GetMemberResponse = zod.object({
   "id": zod.number(),
   "chamaId": zod.number(),
   "userId": zod.number(),
-  "role": zod.enum(['creator', 'admin', 'member']),
+  "role": zod.enum(['creator', 'admin', 'treasurer', 'member']),
   "status": zod.enum(['active', 'suspended', 'left']),
   "position": zod.number(),
   "joinedAt": zod.coerce.date(),
@@ -465,7 +503,7 @@ export const UpdateMemberParams = zod.object({
 })
 
 export const UpdateMemberBody = zod.object({
-  "role": zod.enum(['admin', 'member']).optional(),
+  "role": zod.enum(['admin', 'treasurer', 'member']).optional(),
   "status": zod.enum(['active', 'suspended']).optional(),
   "position": zod.number().optional()
 })
@@ -474,7 +512,7 @@ export const UpdateMemberResponse = zod.object({
   "id": zod.number(),
   "chamaId": zod.number(),
   "userId": zod.number(),
-  "role": zod.enum(['creator', 'admin', 'member']),
+  "role": zod.enum(['creator', 'admin', 'treasurer', 'member']),
   "status": zod.enum(['active', 'suspended', 'left']),
   "position": zod.number(),
   "joinedAt": zod.coerce.date(),
@@ -556,7 +594,7 @@ export const AcceptInvitationResponse = zod.object({
   "id": zod.number(),
   "chamaId": zod.number(),
   "userId": zod.number(),
-  "role": zod.enum(['creator', 'admin', 'member']),
+  "role": zod.enum(['creator', 'admin', 'treasurer', 'member']),
   "status": zod.enum(['active', 'suspended', 'left']),
   "position": zod.number(),
   "joinedAt": zod.coerce.date(),
@@ -679,7 +717,7 @@ export const GetChamaContributionsResponseItem = zod.object({
   "id": zod.number(),
   "chamaId": zod.number(),
   "userId": zod.number(),
-  "role": zod.enum(['creator', 'admin', 'member']),
+  "role": zod.enum(['creator', 'admin', 'treasurer', 'member']),
   "status": zod.enum(['active', 'suspended', 'left']),
   "position": zod.number(),
   "joinedAt": zod.coerce.date(),
@@ -741,7 +779,7 @@ export const VerifyContributionResponse = zod.object({
   "id": zod.number(),
   "chamaId": zod.number(),
   "userId": zod.number(),
-  "role": zod.enum(['creator', 'admin', 'member']),
+  "role": zod.enum(['creator', 'admin', 'treasurer', 'member']),
   "status": zod.enum(['active', 'suspended', 'left']),
   "position": zod.number(),
   "joinedAt": zod.coerce.date(),
@@ -783,7 +821,7 @@ export const ListDisbursementsResponseItem = zod.object({
   "id": zod.number(),
   "chamaId": zod.number(),
   "userId": zod.number(),
-  "role": zod.enum(['creator', 'admin', 'member']),
+  "role": zod.enum(['creator', 'admin', 'treasurer', 'member']),
   "status": zod.enum(['active', 'suspended', 'left']),
   "position": zod.number(),
   "joinedAt": zod.coerce.date(),
@@ -833,7 +871,7 @@ export const CreateDisbursementResponse = zod.object({
   "id": zod.number(),
   "chamaId": zod.number(),
   "userId": zod.number(),
-  "role": zod.enum(['creator', 'admin', 'member']),
+  "role": zod.enum(['creator', 'admin', 'treasurer', 'member']),
   "status": zod.enum(['active', 'suspended', 'left']),
   "position": zod.number(),
   "joinedAt": zod.coerce.date(),

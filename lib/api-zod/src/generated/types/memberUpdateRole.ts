@@ -11,5 +11,6 @@ export type MemberUpdateRole = typeof MemberUpdateRole[keyof typeof MemberUpdate
 
 export const MemberUpdateRole = {
   admin: 'admin',
+  treasurer: 'treasurer',
   member: 'member',
 } as const;
