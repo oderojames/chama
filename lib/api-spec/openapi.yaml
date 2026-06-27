@@ -1047,25 +1047,28 @@ components:
       type: object
       required: [id, name, description, contributionAmount, frequency, currency, status, maxMembers, currentCycle, country, penaltyAmount, penaltyRules, inviteCode, createdAt]
       properties:
-        id:                 { type: integer }
-        name:               { type: string }
-        description:        { type: string }
-        contributionAmount: { type: number }
-        frequency:          { type: string, enum: [daily, weekly, biweekly, monthly] }
-        currency:           { type: string }
-        status:             { type: string, enum: [active, paused, completed, draft] }
-        maxMembers:         { type: integer }
-        currentCycle:       { type: integer }
-        startDate:          { type: ["string", "null"] }
-        country:            { type: string }
-        meetingDay:         { type: ["string", "null"] }
-        paymentDeadline:    { type: ["string", "null"] }
-        penaltyAmount:      { type: number }
-        penaltyRules:       { type: string }
-        inviteCode:         { type: string }
-        creatorId:          { type: integer }
-        memberCount:        { type: integer }
-        createdAt:          { type: string, format: date-time }
+        id:                       { type: integer }
+        name:                     { type: string }
+        description:              { type: string }
+        contributionAmount:       { type: number }
+        frequency:                { type: string, enum: [daily, weekly, biweekly, monthly] }
+        currency:                 { type: string }
+        status:                   { type: string, enum: [active, paused, completed, draft] }
+        maxMembers:               { type: integer }
+        currentCycle:             { type: integer }
+        startDate:                { type: ["string", "null"] }
+        country:                  { type: string }
+        meetingDay:               { type: ["string", "null"] }
+        paymentDeadline:          { type: ["string", "null"] }
+        penaltyAmount:            { type: number }
+        penaltyRules:             { type: string }
+        bankAccountNumber:        { type: ["string", "null"] }
+        bankName:                 { type: ["string", "null"] }
+        paystackSubaccountCode:   { type: ["string", "null"] }
+        inviteCode:               { type: string }
+        creatorId:                { type: integer }
+        memberCount:              { type: integer }
+        createdAt:                { type: string, format: date-time }
 
     ChamaInput:
       type: object
@@ -1083,6 +1086,8 @@ components:
         paymentDeadline:    { type: string }
         penaltyAmount:      { type: number, minimum: 0 }
         penaltyRules:       { type: string }
+        bankAccountNumber:  { type: string }
+        bankName:           { type: string }
 
     ChamaUpdate:
       type: object

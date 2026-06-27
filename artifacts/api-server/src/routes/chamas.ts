@@ -8,6 +8,7 @@ import { eq, and, sql, desc } from "drizzle-orm";
 import { requireAuth } from "../middlewares/auth";
 import { logger } from "../lib/logger";
 import { randomBytes } from "crypto";
+import { createSubaccount } from "../lib/paystack";
 
 const router = Router();
 
@@ -24,6 +25,9 @@ function chamaRow(c: typeof chamasTable.$inferSelect, memberCount = 0) {
     startDate: c.startDate ?? null, creatorId: c.creatorId,
     country: c.country, meetingDay: c.meetingDay ?? null,
     penaltyAmount: parseFloat(c.penaltyAmount), penaltyRules: c.penaltyRules,
+    bankAccountNumber: c.bankAccountNumber ?? null,
+    bankName: c.bankName ?? null,
+    paystackSubaccountCode: c.paystackSubaccountCode ?? null,
     inviteCode: c.inviteCode,
     memberCount, createdAt: c.createdAt.toISOString(),
   };
@@ -46,10 +50,28 @@ router.post("/", requireAuth, async (req, res) => {
     const {
       name, description, contributionAmount, frequency, currency,
       maxMembers, startDate, country, meetingDay, penaltyAmount, penaltyRules,
+      bankAccountNumber, bankName,
     } = req.body;
 
+    // If bank details are provided, create a Paystack subaccount first.
+    let paystackSubaccountCode: string | null = null;
+    if (bankAccountNumber && bankName) {
+      try {
+        const subaccount = await createSubaccount({
+          businessName: name,
+          settlementBank: bankName,
+          accountNumber: bankAccountNumber,
+        });
+        paystackSubaccountCode = subaccount.subaccount_code;
+        logger.info({ paystackSubaccountCode }, "Paystack subaccount created");
+      } catch (paystackErr: any) {
+        logger.error({ err: paystackErr }, "Paystack subaccount creation failed");
+        res.status(400).json({ error: paystackErr.message ?? "Paystack subaccount creation failed" });
+        return;
+      }
+    }
+
     let inviteCode = generateInviteCode();
-    // Ensure uniqueness
     let attempts = 0;
     while (attempts < 10) {
       const existing = await db.query.chamasTable.findFirst({ where: eq(chamasTable.inviteCode, inviteCode) });
@@ -70,6 +92,9 @@ router.post("/", requireAuth, async (req, res) => {
       meetingDay: meetingDay ?? null,
       penaltyAmount: String(penaltyAmount ?? 0),
       penaltyRules: penaltyRules ?? "",
+      bankAccountNumber: bankAccountNumber ?? null,
+      bankName: bankName ?? null,
+      paystackSubaccountCode,
       inviteCode,
       creatorId: req.user!.userId,
       status: "active",

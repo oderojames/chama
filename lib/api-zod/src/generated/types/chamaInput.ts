@@ -24,4 +24,6 @@ export interface ChamaInput {
   /** @minimum 0 */
   penaltyAmount?: number;
   penaltyRules?: string;
+  bankAccountNumber?: string;
+  bankName?: string;
 }

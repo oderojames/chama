@@ -27,6 +27,12 @@ export interface Chama {
   paymentDeadline?: string | null;
   penaltyAmount: number;
   penaltyRules: string;
+  /** @nullable */
+  bankAccountNumber?: string | null;
+  /** @nullable */
+  bankName?: string | null;
+  /** @nullable */
+  paystackSubaccountCode?: string | null;
   inviteCode: string;
   creatorId?: number;
   memberCount?: number;

@@ -100,6 +100,12 @@ export interface Chama {
   paymentDeadline?: string | null;
   penaltyAmount: number;
   penaltyRules: string;
+  /** @nullable */
+  bankAccountNumber?: string | null;
+  /** @nullable */
+  bankName?: string | null;
+  /** @nullable */
+  paystackSubaccountCode?: string | null;
   inviteCode: string;
   creatorId?: number;
   memberCount?: number;
@@ -133,6 +139,8 @@ export interface ChamaInput {
   /** @minimum 0 */
   penaltyAmount?: number;
   penaltyRules?: string;
+  bankAccountNumber?: string;
+  bankName?: string;
 }
 
 export type ChamaUpdateStatus = typeof ChamaUpdateStatus[keyof typeof ChamaUpdateStatus];

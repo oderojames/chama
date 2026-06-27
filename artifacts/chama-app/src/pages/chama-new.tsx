@@ -53,6 +53,8 @@ export default function ChamaNewPage() {
     paymentDeadline: "",
     penaltyAmount: "0",
     penaltyRules: "",
+    bankAccountNumber: "",
+    bankName: "",
   });
   const [error, setError] = useState("");
 
@@ -82,6 +84,8 @@ export default function ChamaNewPage() {
         paymentDeadline: form.paymentDeadline || undefined,
         penaltyAmount: parseFloat(form.penaltyAmount) || 0,
         penaltyRules: form.penaltyRules || undefined,
+        bankAccountNumber: form.bankAccountNumber || undefined,
+        bankName: form.bankName || undefined,
       }
     }, {
       onSuccess: (chama) => {
@@ -194,7 +198,6 @@ export default function ChamaNewPage() {
                 </div>
               </div>
 
-              {/* Payment deadline — conditional on frequency */}
               {showMonthlyDeadline && (
                 <div className="space-y-1.5">
                   <Label>Payment Deadline <span className="text-destructive">*</span></Label>
@@ -224,6 +227,50 @@ export default function ChamaNewPage() {
               <div className="space-y-1.5">
                 <Label htmlFor="startDate">Start Date <span className="text-muted-foreground text-xs">(optional)</span></Label>
                 <Input id="startDate" type="date" value={form.startDate} onChange={update("startDate")} />
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Bank Account & Paystack */}
+          <Card>
+            <CardContent className="pt-6 space-y-5">
+              <div>
+                <h2 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">Bank Account</h2>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Optional — providing these creates a Paystack subaccount so payouts can be settled directly to this chama's bank account.
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="bankAccountNumber">Bank Account Number</Label>
+                <Input
+                  id="bankAccountNumber"
+                  value={form.bankAccountNumber}
+                  onChange={update("bankAccountNumber")}
+                  placeholder="e.g. 0123456789"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="bankName">Bank Code</Label>
+                <Input
+                  id="bankName"
+                  value={form.bankName}
+                  onChange={update("bankName")}
+                  placeholder="e.g. 057 (Zenith Bank NG), 011 (First Bank NG)"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Use your bank's Paystack code. Find all codes at{" "}
+                  <a
+                    href="https://api.paystack.co/bank"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline"
+                  >
+                    api.paystack.co/bank
+                  </a>
+                  . For testing, use <span className="font-mono">TEST</span> bank with account <span className="font-mono">0000000000</span>.
+                </p>
               </div>
             </CardContent>
           </Card>
