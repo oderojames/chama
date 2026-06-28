@@ -16,6 +16,7 @@ import InvitationsPage from "./pages/invitations";
 import ReportsPage from "./pages/reports";
 import ChamaSettingsPage from "./pages/chama-settings";
 import NotificationsPage from "./pages/notifications";
+import ChamaNotificationsPage from "./pages/chama-notifications";
 import ProfilePage from "./pages/profile";
 import AdminPage from "./pages/admin";
 import NotFound from "./pages/not-found";
@@ -46,6 +47,7 @@ function Router() {
       <Route path="/chamas/:chamaId/invitations" component={() => <PrivateRoute component={InvitationsPage} />} />
       <Route path="/chamas/:chamaId/reports" component={() => <PrivateRoute component={ReportsPage} />} />
       <Route path="/chamas/:chamaId/settings" component={() => <PrivateRoute component={ChamaSettingsPage} />} />
+      <Route path="/chamas/:chamaId/notifications" component={() => <PrivateRoute component={ChamaNotificationsPage} />} />
       <Route path="/chamas/:chamaId" component={() => <PrivateRoute component={ChamaDetailPage} />} />
       <Route path="/notifications" component={() => <PrivateRoute component={NotificationsPage} />} />
       <Route path="/profile" component={() => <PrivateRoute component={ProfilePage} />} />
