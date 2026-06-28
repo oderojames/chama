@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams } from "wouter";
 import {
   useListMembers, useGetChama, useAddMember, useUpdateMember, useRemoveMember,
-  useReorderMembers, getListMembersQueryKey, type Member,
+  useReorderMembers, getListMembersQueryKey, useGetMe, type Member,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import Layout from "@/components/layout";
@@ -15,7 +15,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { MoreHorizontal, UserCheck, UserX, Users, UserPlus, X, Copy, Check, Shuffle, Save, GripVertical } from "lucide-react";
+import { MoreHorizontal, UserCheck, UserX, Users, UserPlus, X, Copy, Check, Shuffle, Save, GripVertical, Trophy } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
@@ -32,6 +32,15 @@ const STATUS_COLORS: Record<string, string> = {
   suspended: "bg-red-100 text-red-800",
   left:      "bg-gray-100 text-gray-600",
 };
+
+type Role = "creator" | "admin" | "treasurer" | "member";
+
+function canManageMembers(role: Role | null) {
+  return role === "creator" || role === "admin";
+}
+function canEditRotation(role: Role | null) {
+  return role === "creator" || role === "admin" || role === "treasurer";
+}
 
 function InviteCodeCard({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
@@ -63,6 +72,26 @@ function InviteCodeCard({ code }: { code: string }) {
   );
 }
 
+/** Shown to regular members — just their rotation slot */
+function MyRotationCard({ member, chama }: { member: Member; chama: any }) {
+  return (
+    <Card className="border-primary/30 bg-primary/5">
+      <CardContent className="py-6 px-6 text-center space-y-2">
+        <Trophy className="w-8 h-8 text-primary mx-auto" />
+        <p className="text-xs font-semibold text-primary uppercase tracking-wide">Your Rotation Position</p>
+        <p className="text-5xl font-bold text-foreground">#{member.position}</p>
+        <p className="text-sm text-muted-foreground">
+          You are rotation number <strong>{member.position}</strong> in this chama.
+        </p>
+        {chama?.contributionAmount && (
+          <p className="text-xs text-muted-foreground">
+            Contribution: {formatCurrency(parseFloat(chama.contributionAmount), chama.currency ?? "KES")} · {chama.frequency}
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
 
 export default function MembersPage() {
   const { chamaId } = useParams<{ chamaId: string }>();
@@ -70,6 +99,7 @@ export default function MembersPage() {
   const qc = useQueryClient();
   const { toast } = useToast();
 
+  const { data: me } = useGetMe();
   const { data: chama } = useGetChama(cid);
   const { data: members, isLoading } = useListMembers(cid);
   const addMember    = useAddMember();
@@ -77,16 +107,23 @@ export default function MembersPage() {
   const removeMember = useRemoveMember();
   const reorder      = useReorderMembers();
 
+  // Derive current user's role in this chama
+  const myMember = members?.find((m: Member) => m.userId === me?.id) ?? null;
+  const myRole = (myMember?.role ?? null) as Role | null;
+
+  const isMember = myRole === "member";           // plain member — read-only view
+  const canManage = canManageMembers(myRole);      // creator / admin
+  const canRotate = canEditRotation(myRole);       // creator / admin / treasurer
+
   // Add member form
   const [showForm, setShowForm]   = useState(false);
   const [form, setForm]           = useState({ firstName: "", lastName: "", email: "" });
   const [formError, setFormError] = useState("");
 
   // Rotation editing state
-  const [editingRotation, setEditingRotation]     = useState(false);
-  const [rotationDraft, setRotationDraft]         = useState<Record<number, number>>({});
+  const [editingRotation, setEditingRotation] = useState(false);
+  const [rotationDraft, setRotationDraft]     = useState<Record<number, number>>({});
 
-  // Initialise / sync rotation draft when members load
   useEffect(() => {
     if (members) {
       const map: Record<number, number> = {};
@@ -129,7 +166,6 @@ export default function MembersPage() {
   function handleRandomize() {
     if (!members) return;
     const ids = members.map((m: Member) => m.id);
-    // Fisher-Yates shuffle
     const shuffled = [...ids];
     for (let i = shuffled.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -145,16 +181,11 @@ export default function MembersPage() {
       memberId: parseInt(memberId), position,
     }));
     reorder.mutate({ chamaId: cid, data: { positions } }, {
-      onSuccess: () => {
-        invalidate();
-        setEditingRotation(false);
-        toast({ title: "Rotation order saved" });
-      },
+      onSuccess: () => { invalidate(); setEditingRotation(false); toast({ title: "Rotation order saved" }); },
       onError: () => toast({ title: "Failed to save rotation", variant: "destructive" }),
     });
   }
 
-  // Sort members by current draft position for display
   const sortedMembers = members
     ? [...members].sort((a: Member, b: Member) =>
         (rotationDraft[a.id] ?? a.position) - (rotationDraft[b.id] ?? b.position))
@@ -170,15 +201,21 @@ export default function MembersPage() {
           </div>
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <h1 className="text-xl font-bold">Members {members?.length ? `(${members.length})` : ""}</h1>
+
+            {/* Action buttons — gated by role */}
             <div className="flex items-center gap-2">
               {!editingRotation ? (
                 <>
-                  <Button size="sm" variant="outline" onClick={() => setEditingRotation(true)}>
-                    <GripVertical className="w-4 h-4 mr-1.5" />Edit Rotation
-                  </Button>
-                  <Button size="sm" onClick={() => { setShowForm(v => !v); setFormError(""); }}>
-                    {showForm ? <><X className="w-4 h-4 mr-1.5" />Cancel</> : <><UserPlus className="w-4 h-4 mr-1.5" />Add Member</>}
-                  </Button>
+                  {canRotate && (
+                    <Button size="sm" variant="outline" onClick={() => setEditingRotation(true)}>
+                      <GripVertical className="w-4 h-4 mr-1.5" />Edit Rotation
+                    </Button>
+                  )}
+                  {canManage && (
+                    <Button size="sm" onClick={() => { setShowForm(v => !v); setFormError(""); }}>
+                      {showForm ? <><X className="w-4 h-4 mr-1.5" />Cancel</> : <><UserPlus className="w-4 h-4 mr-1.5" />Add Member</>}
+                    </Button>
+                  )}
                 </>
               ) : (
                 <>
@@ -186,7 +223,6 @@ export default function MembersPage() {
                     <Shuffle className="w-4 h-4 mr-1.5" />Randomize
                   </Button>
                   <Button size="sm" variant="outline" onClick={() => {
-                    // Reset draft to saved positions
                     const map: Record<number, number> = {};
                     members?.forEach((m: Member) => { map[m.id] = m.position; });
                     setRotationDraft(map);
@@ -205,8 +241,13 @@ export default function MembersPage() {
 
         <div className="border-b border-border"><ChamaNav chamaId={chamaId} /></div>
 
-        {/* Invite Code */}
-        {chama?.inviteCode && <InviteCodeCard code={chama.inviteCode} />}
+        {/* Regular member: show their rotation slot prominently, then the full list read-only */}
+        {isMember && myMember && (
+          <MyRotationCard member={myMember} chama={chama} />
+        )}
+
+        {/* Invite code — only admins/creators see it */}
+        {canManage && chama?.inviteCode && <InviteCodeCard code={chama.inviteCode} />}
 
         {/* Rotation edit hint */}
         {editingRotation && (
@@ -215,8 +256,8 @@ export default function MembersPage() {
           </div>
         )}
 
-        {/* Add Member Form */}
-        {showForm && !editingRotation && (
+        {/* Add Member Form — admins only */}
+        {canManage && showForm && !editingRotation && (
           <Card className="border-primary/30 bg-primary/5">
             <CardContent className="pt-5">
               <h2 className="font-semibold text-sm mb-4">Add a new member</h2>
@@ -264,103 +305,140 @@ export default function MembersPage() {
           </Card>
         ) : (
           <div className="space-y-2">
-            {sortedMembers.map((member: Member) => (
-              <Card key={member.id} className={editingRotation ? "border-amber-200/60" : ""}>
-                <CardContent className="py-3 px-4">
-                  <div className="flex items-center gap-3">
-                    {/* Position — editable input or static label */}
-                    {editingRotation ? (
-                      <Input
-                        type="number"
-                        min={1}
-                        max={members?.length ?? 99}
-                        value={rotationDraft[member.id] ?? ""}
-                        onChange={e => setRotationDraft(d => ({ ...d, [member.id]: parseInt(e.target.value) || 0 }))}
-                        className="w-14 h-8 text-center font-mono text-sm px-1"
-                      />
-                    ) : (
-                      <span className="text-xs text-muted-foreground w-6 text-center font-mono shrink-0">
-                        #{rotationDraft[member.id] ?? member.position}
-                      </span>
-                    )}
+            {isMember
+              ? /* Regular members see the full list read-only (no positions, no actions) */ (
+                <>
+                  <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide px-1">All Members</p>
+                  {sortedMembers.map((member: Member, idx: number) => (
+                    <Card key={member.id} className={member.id === myMember?.id ? "border-primary/40 bg-primary/5" : ""}>
+                      <CardContent className="py-3 px-4">
+                        <div className="flex items-center gap-3">
+                          <span className="text-xs text-muted-foreground w-6 text-center font-mono shrink-0">
+                            #{member.position || idx + 1}
+                          </span>
+                          <Avatar className="w-9 h-9 shrink-0">
+                            <AvatarFallback className="bg-primary/10 text-primary text-xs font-bold">
+                              {member.user
+                                ? `${member.user.firstName[0]}${member.user.lastName[0]}`.toUpperCase()
+                                : "?"}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <p className="font-medium text-sm">
+                                {member.user ? `${member.user.firstName} ${member.user.lastName}` : "Unknown"}
+                                {member.id === myMember?.id && (
+                                  <span className="ml-1.5 text-xs text-primary font-semibold">(you)</span>
+                                )}
+                              </p>
+                              <Badge variant="outline" className={`text-xs ${ROLE_COLORS[member.role] ?? ""}`}>
+                                {member.role}
+                              </Badge>
+                            </div>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </>
+              )
+              : /* Admin / Treasurer — full list with rotation editing and actions */ (
+                sortedMembers.map((member: Member) => (
+                  <Card key={member.id} className={editingRotation ? "border-amber-200/60" : ""}>
+                    <CardContent className="py-3 px-4">
+                      <div className="flex items-center gap-3">
+                        {editingRotation ? (
+                          <Input
+                            type="number"
+                            min={1}
+                            max={members?.length ?? 99}
+                            value={rotationDraft[member.id] ?? ""}
+                            onChange={e => setRotationDraft(d => ({ ...d, [member.id]: parseInt(e.target.value) || 0 }))}
+                            className="w-14 h-8 text-center font-mono text-sm px-1"
+                          />
+                        ) : (
+                          <span className="text-xs text-muted-foreground w-6 text-center font-mono shrink-0">
+                            #{rotationDraft[member.id] ?? member.position}
+                          </span>
+                        )}
 
-                    <Avatar className="w-9 h-9 shrink-0">
-                      <AvatarFallback className="bg-primary/10 text-primary text-xs font-bold">
-                        {member.user
-                          ? `${member.user.firstName[0]}${member.user.lastName[0]}`.toUpperCase()
-                          : "?"}
-                      </AvatarFallback>
-                    </Avatar>
+                        <Avatar className="w-9 h-9 shrink-0">
+                          <AvatarFallback className="bg-primary/10 text-primary text-xs font-bold">
+                            {member.user
+                              ? `${member.user.firstName[0]}${member.user.lastName[0]}`.toUpperCase()
+                              : "?"}
+                          </AvatarFallback>
+                        </Avatar>
 
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <p className="font-medium text-sm">
-                          {member.user ? `${member.user.firstName} ${member.user.lastName}` : "Unknown"}
-                        </p>
-                        <Badge variant="outline" className={`text-xs ${ROLE_COLORS[member.role] ?? ""}`}>
-                          {member.role}
-                        </Badge>
-                        <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${STATUS_COLORS[member.status] ?? ""}`}>
-                          {member.status}
-                        </span>
-                      </div>
-                      <p className="text-xs text-muted-foreground truncate">
-                        {member.user?.email} · Joined {formatDate(member.joinedAt)}
-                      </p>
-                    </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <p className="font-medium text-sm">
+                              {member.user ? `${member.user.firstName} ${member.user.lastName}` : "Unknown"}
+                            </p>
+                            <Badge variant="outline" className={`text-xs ${ROLE_COLORS[member.role] ?? ""}`}>
+                              {member.role}
+                            </Badge>
+                            <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${STATUS_COLORS[member.status] ?? ""}`}>
+                              {member.status}
+                            </span>
+                          </div>
+                          <p className="text-xs text-muted-foreground truncate">
+                            {member.user?.email} · Joined {formatDate(member.joinedAt)}
+                          </p>
+                        </div>
 
-                    <div className="text-right hidden sm:block shrink-0">
-                      <p className="text-sm font-semibold">
-                        {formatCurrency(member.totalContributed ?? 0, chama?.currency ?? "KES")}
-                      </p>
-                      <p className="text-xs text-muted-foreground">contributed</p>
-                    </div>
+                        <div className="text-right hidden sm:block shrink-0">
+                          <p className="text-sm font-semibold">
+                            {formatCurrency(member.totalContributed ?? 0, chama?.currency ?? "KES")}
+                          </p>
+                          <p className="text-xs text-muted-foreground">contributed</p>
+                        </div>
 
-                    {/* Actions dropdown — hidden in rotation-edit mode */}
-                    {!editingRotation && member.role !== "creator" && (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="w-8 h-8 shrink-0">
-                            <MoreHorizontal className="w-4 h-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          {/* Role assignment */}
-                          {member.role !== "treasurer" && (
-                            <DropdownMenuItem onClick={() => handleSetRole(member.id, "treasurer")}>
-                              Make Treasurer
-                            </DropdownMenuItem>
-                          )}
-                          {member.role !== "admin" && (
-                            <DropdownMenuItem onClick={() => handleSetRole(member.id, "admin")}>
-                              Make Admin
-                            </DropdownMenuItem>
-                          )}
-                          {member.role !== "member" && (
-                            <DropdownMenuItem onClick={() => handleSetRole(member.id, "member")}>
-                              Set as Member
-                            </DropdownMenuItem>
-                          )}
-                          <DropdownMenuSeparator />
-                          {/* Status */}
-                          {member.status === "active"
-                            ? <DropdownMenuItem onClick={() => handleSuspend(member.id)}>
-                                <UserX className="w-4 h-4 mr-2" />Suspend
+                        {/* Actions dropdown — only admins, hidden in rotation-edit mode, hidden for creator/self */}
+                        {canManage && !editingRotation && member.role !== "creator" && (
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="w-8 h-8 shrink-0">
+                                <MoreHorizontal className="w-4 h-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              {member.role !== "treasurer" && (
+                                <DropdownMenuItem onClick={() => handleSetRole(member.id, "treasurer")}>
+                                  Make Treasurer
+                                </DropdownMenuItem>
+                              )}
+                              {member.role !== "admin" && (
+                                <DropdownMenuItem onClick={() => handleSetRole(member.id, "admin")}>
+                                  Make Admin
+                                </DropdownMenuItem>
+                              )}
+                              {member.role !== "member" && (
+                                <DropdownMenuItem onClick={() => handleSetRole(member.id, "member")}>
+                                  Set as Member
+                                </DropdownMenuItem>
+                              )}
+                              <DropdownMenuSeparator />
+                              {member.status === "active"
+                                ? <DropdownMenuItem onClick={() => handleSuspend(member.id)}>
+                                    <UserX className="w-4 h-4 mr-2" />Suspend
+                                  </DropdownMenuItem>
+                                : <DropdownMenuItem onClick={() => handleActivate(member.id)}>
+                                    <UserCheck className="w-4 h-4 mr-2" />Activate
+                                  </DropdownMenuItem>}
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem className="text-destructive" onClick={() => handleRemove(member.id)}>
+                                Remove from Chama
                               </DropdownMenuItem>
-                            : <DropdownMenuItem onClick={() => handleActivate(member.id)}>
-                                <UserCheck className="w-4 h-4 mr-2" />Activate
-                              </DropdownMenuItem>}
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem className="text-destructive" onClick={() => handleRemove(member.id)}>
-                            Remove from Chama
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))
+              )
+            }
           </div>
         )}
       </div>

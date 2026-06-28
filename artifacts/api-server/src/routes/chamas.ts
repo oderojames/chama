@@ -132,7 +132,7 @@ router.post("/", requireAuth, async (req, res) => {
       status: "active",
     }).returning();
 
-    await db.insert(membersTable).values({ chamaId: chama.id, userId: req.user!.userId, role: "admin", position: 1 });
+    await db.insert(membersTable).values({ chamaId: chama.id, userId: req.user!.userId, role: "creator", position: 1 });
     await db.insert(chamaSettingsTable).values({ chamaId: chama.id });
     await db.insert(activityLogsTable).values({ chamaId: chama.id, type: "chama_created", description: `${name} chama was created` });
     res.status(201).json(chamaRow(chama, 1));
