@@ -15,6 +15,16 @@ export const PLATFORM_FEE_PERCENT = parseFloat(
   process.env.PAYSTACK_PLATFORM_FEE_PERCENT ?? "0",
 );
 
+/** Map from chama country name → Paystack country slug */
+export const COUNTRY_TO_PAYSTACK: Record<string, string> = {
+  Ghana: "ghana",
+  Nigeria: "nigeria",
+  "South Africa": "south africa",
+  Kenya: "kenya",
+  Uganda: "uganda",
+  Tanzania: "tanzania",
+};
+
 export interface PaystackSubaccount {
   subaccount_code: string;
   id: number;
@@ -30,6 +40,7 @@ export interface PaystackBank {
   code: string;
   country: string;
   currency: string;
+  type?: string;
 }
 
 function authHeaders() {
@@ -40,8 +51,8 @@ function authHeaders() {
 }
 
 /**
- * Fetch the list of banks supported by Paystack for a given country.
- * country defaults to "ghana" — use lowercase country name.
+ * Fetch the list of banks (including mobile money) supported by Paystack for a given country.
+ * country should be a lowercase country name, e.g. "kenya".
  */
 export async function listBanks(country = "ghana"): Promise<PaystackBank[]> {
   if (!PAYSTACK_SECRET) {
@@ -67,13 +78,33 @@ export async function listBanks(country = "ghana"): Promise<PaystackBank[]> {
 }
 
 /**
- * Call Paystack POST /subaccount to register a bank account as a subaccount.
+ * Find the best mobile-money bank code for a given country by scanning Paystack's bank list.
+ * Searches for M-Pesa / Safaricom / MTN / Airtel / mobile money keywords.
+ * Returns null if none found (meaning mobile money subaccounts aren't supported for that country).
+ */
+export async function findMobileMoneyBankCode(country: string): Promise<string | null> {
+  const paystackCountry = COUNTRY_TO_PAYSTACK[country];
+  if (!paystackCountry) return null;
+
+  const banks = await listBanks(paystackCountry);
+
+  const keywords = ["mpesa", "m-pesa", "safaricom", "mtn", "airtel", "mobile money", "momo", "vodafone"];
+  const match = banks.find(b => {
+    const name = b.name.toLowerCase();
+    return keywords.some(k => name.includes(k));
+  });
+
+  return match?.code ?? null;
+}
+
+/**
+ * Call Paystack POST /subaccount to register a bank account or mobile money number as a subaccount.
  * percentageCharge is the platform owner's cut (0–100).
  * Throws an Error with a human-readable message on failure.
  */
 export async function createSubaccount(params: {
   businessName: string;
-  settlementBank: string;  // bank code, e.g. "030"
+  settlementBank: string;
   accountNumber: string;
   percentageCharge?: number;
 }): Promise<PaystackSubaccount> {

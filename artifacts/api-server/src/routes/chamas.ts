@@ -8,7 +8,7 @@ import { eq, and, sql, desc } from "drizzle-orm";
 import { requireAuth } from "../middlewares/auth";
 import { logger } from "../lib/logger";
 import { randomBytes } from "crypto";
-import { createSubaccount } from "../lib/paystack";
+import { createSubaccount, findMobileMoneyBankCode } from "../lib/paystack";
 
 const router = Router();
 
@@ -64,9 +64,11 @@ router.post("/", requireAuth, async (req, res) => {
       return;
     }
 
-    // If bank details provided, create a Paystack subaccount first.
+    // Create a payment subaccount for both bank and M-Pesa payment methods.
     let paystackSubaccountCode: string | null = null;
+
     if (hasBankDetails) {
+      // Bank account — hard fail if subaccount creation fails (invalid details)
       try {
         const subaccount = await createSubaccount({
           businessName: name,
@@ -74,11 +76,29 @@ router.post("/", requireAuth, async (req, res) => {
           accountNumber: bankAccountNumber,
         });
         paystackSubaccountCode = subaccount.subaccount_code;
-        logger.info({ paystackSubaccountCode }, "Paystack subaccount created");
-      } catch (paystackErr: any) {
-        logger.error({ err: paystackErr }, "subaccount creation failed");
-        res.status(400).json({ error: paystackErr.message ?? "Payment setup failed. Please check your bank details and try again." });
+        logger.info({ paystackSubaccountCode }, "Bank subaccount created");
+      } catch (err: any) {
+        logger.error({ err }, "Bank subaccount creation failed");
+        res.status(400).json({ error: err.message ?? "Payment setup failed. Please check your bank details and try again." });
         return;
+      }
+    } else if (hasMpesa) {
+      // M-Pesa — soft fail: log and continue if mobile money isn't supported in this country
+      try {
+        const mobileMoneyCode = await findMobileMoneyBankCode(country ?? "Kenya");
+        if (mobileMoneyCode) {
+          const subaccount = await createSubaccount({
+            businessName: name,
+            settlementBank: mobileMoneyCode,
+            accountNumber: mpesaNumber,
+          });
+          paystackSubaccountCode = subaccount.subaccount_code;
+          logger.info({ paystackSubaccountCode }, "M-Pesa subaccount created");
+        } else {
+          logger.info({ country }, "No mobile money bank found for country — skipping subaccount");
+        }
+      } catch (err: any) {
+        logger.warn({ err }, "M-Pesa subaccount creation failed — continuing without subaccount");
       }
     }
 
