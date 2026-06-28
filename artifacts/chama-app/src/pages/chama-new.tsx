@@ -252,10 +252,10 @@ export default function ChamaNewPage() {
             <CardContent className="pt-6 space-y-5">
               <div>
                 <h2 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">
-                  Payment Method <span className="text-destructive normal-case font-normal text-xs">* required</span>
+                  Where Members Send Payments <span className="text-destructive normal-case font-normal text-xs">* required</span>
                 </h2>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Choose how members send money to this chama.
+                  All member contributions will be sent directly to this account.
                 </p>
               </div>
 
@@ -291,7 +291,7 @@ export default function ChamaNewPage() {
                   <Building2 className="w-4 h-4 shrink-0" />
                   <div>
                     <p className="text-sm font-medium leading-none">Bank Account</p>
-                    <p className="text-xs mt-0.5 opacity-70">Paystack subaccount</p>
+                    <p className="text-xs mt-0.5 opacity-70">Direct to bank</p>
                   </div>
                 </button>
               </div>
@@ -310,7 +310,7 @@ export default function ChamaNewPage() {
                     required
                   />
                   <p className="text-xs text-muted-foreground">
-                    Members will send contributions to this number.
+                    Members will send their contributions to this M-Pesa number. Make sure it belongs to a trusted chama official.
                   </p>
                 </div>
               )}
@@ -320,7 +320,7 @@ export default function ChamaNewPage() {
                 <div className="space-y-4">
                   <div className="space-y-1.5">
                     <Label htmlFor="bankAccountNumber">
-                      Bank Account Number <span className="text-destructive">*</span>
+                      Account Number <span className="text-destructive">*</span>
                     </Label>
                     <Input
                       id="bankAccountNumber"
@@ -332,26 +332,17 @@ export default function ChamaNewPage() {
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="bankName">
-                      Bank Code <span className="text-destructive">*</span>
+                      Bank Name <span className="text-destructive">*</span>
                     </Label>
                     <Input
                       id="bankName"
                       value={form.bankName}
                       onChange={update("bankName")}
-                      placeholder="e.g. 057 for Zenith Bank (NG), 011 for First Bank (NG)"
+                      placeholder="e.g. Equity Bank, KCB, GTBank"
                       required
                     />
                     <p className="text-xs text-muted-foreground">
-                      Find your bank's code at{" "}
-                      <a
-                        href="https://api.paystack.co/bank"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="underline"
-                      >
-                        api.paystack.co/bank
-                      </a>
-                      . A Paystack subaccount will be created automatically.
+                      Member contributions will be deposited directly into this bank account.
                     </p>
                   </div>
                 </div>
