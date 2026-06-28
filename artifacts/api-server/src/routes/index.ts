@@ -10,12 +10,14 @@ import notificationsRouter from "./notifications";
 import reportsRouter from "./reports";
 import settingsRouter from "./settings";
 import adminRouter from "./admin";
+import banksRouter from "./banks";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
 router.use("/auth", authRouter);
 router.use("/users", usersRouter);
+router.use("/banks", banksRouter);
 router.use("/chamas", chamasRouter);
 router.use("/chamas/:chamaId/members", membersRouter);
 router.use("/chamas/:chamaId/invitations", invitationsRouter);

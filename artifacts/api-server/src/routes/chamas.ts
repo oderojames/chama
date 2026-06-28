@@ -76,8 +76,8 @@ router.post("/", requireAuth, async (req, res) => {
         paystackSubaccountCode = subaccount.subaccount_code;
         logger.info({ paystackSubaccountCode }, "Paystack subaccount created");
       } catch (paystackErr: any) {
-        logger.error({ err: paystackErr }, "Paystack subaccount creation failed");
-        res.status(400).json({ error: paystackErr.message ?? "Paystack subaccount creation failed" });
+        logger.error({ err: paystackErr }, "subaccount creation failed");
+        res.status(400).json({ error: paystackErr.message ?? "Payment setup failed. Please check your bank details and try again." });
         return;
       }
     }

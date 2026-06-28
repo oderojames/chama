@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { useCreateChama, getListChamasQueryKey } from "@workspace/api-client-react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useQuery } from "@tanstack/react-query";
 import Layout from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,9 +9,18 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Smartphone, Building2 } from "lucide-react";
+import { ArrowLeft, Smartphone, Building2, ChevronsUpDown, Check } from "lucide-react";
 import { Link } from "wouter";
 import { cn } from "@/lib/utils";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 const COUNTRIES = [
   "Kenya", "Uganda", "Tanzania", "Rwanda", "Ethiopia", "Nigeria",
@@ -37,13 +46,46 @@ const CURRENCIES = [
   { value: "USD", label: "USD – US Dollar" },
 ];
 
+const COUNTRY_TO_PAYSTACK_COUNTRY: Record<string, string> = {
+  Ghana: "ghana",
+  Nigeria: "nigeria",
+  "South Africa": "south africa",
+  Kenya: "kenya",
+};
+
 type PaymentMethod = "mpesa" | "bank";
+
+interface Bank {
+  code: string;
+  name: string;
+  currency: string;
+}
+
+function useBanks(country: string) {
+  const paystackCountry = COUNTRY_TO_PAYSTACK_COUNTRY[country];
+  return useQuery<Bank[]>({
+    queryKey: ["banks", paystackCountry],
+    queryFn: async () => {
+      if (!paystackCountry) return [];
+      const res = await fetch(`/api/banks?country=${encodeURIComponent(paystackCountry)}`, {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("chama_token") ?? ""}`,
+        },
+      });
+      if (!res.ok) return [];
+      return res.json();
+    },
+    enabled: !!paystackCountry,
+    staleTime: 10 * 60 * 1000,
+  });
+}
 
 export default function ChamaNewPage() {
   const [, navigate] = useLocation();
   const qc = useQueryClient();
   const createChama = useCreateChama();
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("mpesa");
+  const [bankOpen, setBankOpen] = useState(false);
   const [form, setForm] = useState({
     name: "",
     description: "",
@@ -59,9 +101,13 @@ export default function ChamaNewPage() {
     penaltyRules: "",
     mpesaNumber: "",
     bankAccountNumber: "",
+    bankCode: "",
     bankName: "",
   });
   const [error, setError] = useState("");
+
+  const { data: banks = [], isLoading: banksLoading } = useBanks(form.country);
+  const bankSupportedCountry = !!COUNTRY_TO_PAYSTACK_COUNTRY[form.country];
 
   function update(k: string) {
     return (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -72,6 +118,15 @@ export default function ChamaNewPage() {
     setForm(f => ({ ...f, frequency: v, paymentDeadline: "" }));
   }
 
+  function handleCountryChange(v: string) {
+    setForm(f => ({ ...f, country: v, bankCode: "", bankName: "" }));
+  }
+
+  function handleBankSelect(bank: Bank) {
+    setForm(f => ({ ...f, bankCode: bank.code, bankName: bank.name }));
+    setBankOpen(false);
+  }
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
@@ -80,9 +135,15 @@ export default function ChamaNewPage() {
       setError("M-Pesa number is required.");
       return;
     }
-    if (paymentMethod === "bank" && (!form.bankAccountNumber.trim() || !form.bankName.trim())) {
-      setError("Both bank account number and bank code are required.");
-      return;
+    if (paymentMethod === "bank") {
+      if (!form.bankAccountNumber.trim()) {
+        setError("Bank account number is required.");
+        return;
+      }
+      if (!form.bankCode) {
+        setError("Please select a bank.");
+        return;
+      }
     }
 
     createChama.mutate({
@@ -101,7 +162,7 @@ export default function ChamaNewPage() {
         penaltyRules: form.penaltyRules || undefined,
         mpesaNumber: paymentMethod === "mpesa" ? form.mpesaNumber : undefined,
         bankAccountNumber: paymentMethod === "bank" ? form.bankAccountNumber : undefined,
-        bankName: paymentMethod === "bank" ? form.bankName : undefined,
+        bankName: paymentMethod === "bank" ? form.bankCode : undefined,
       }
     }, {
       onSuccess: (chama) => {
@@ -129,12 +190,6 @@ export default function ChamaNewPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
-          {error && (
-            <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-3 py-2 text-sm text-destructive">
-              {error}
-            </div>
-          )}
-
           {/* Basic Info */}
           <Card>
             <CardContent className="pt-6 space-y-5">
@@ -153,7 +208,7 @@ export default function ChamaNewPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <Label>Country <span className="text-destructive">*</span></Label>
-                  <Select value={form.country} onValueChange={v => setForm(f => ({ ...f, country: v }))}>
+                  <Select value={form.country} onValueChange={handleCountryChange}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                       {COUNTRIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
@@ -318,33 +373,76 @@ export default function ChamaNewPage() {
               {/* Bank fields */}
               {paymentMethod === "bank" && (
                 <div className="space-y-4">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="bankAccountNumber">
-                      Account Number <span className="text-destructive">*</span>
-                    </Label>
-                    <Input
-                      id="bankAccountNumber"
-                      value={form.bankAccountNumber}
-                      onChange={update("bankAccountNumber")}
-                      placeholder="e.g. 0123456789"
-                      required
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="bankName">
-                      Bank Name <span className="text-destructive">*</span>
-                    </Label>
-                    <Input
-                      id="bankName"
-                      value={form.bankName}
-                      onChange={update("bankName")}
-                      placeholder="e.g. Equity Bank, KCB, GTBank"
-                      required
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      Member contributions will be deposited directly into this bank account.
+                  {!bankSupportedCountry && (
+                    <p className="text-sm text-amber-600 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
+                      Bank account payments are currently supported for Ghana, Nigeria, South Africa, and Kenya. Switch the country above to use this option.
                     </p>
-                  </div>
+                  )}
+
+                  {bankSupportedCountry && (
+                    <>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="bankAccountNumber">
+                          Account Number <span className="text-destructive">*</span>
+                        </Label>
+                        <Input
+                          id="bankAccountNumber"
+                          value={form.bankAccountNumber}
+                          onChange={update("bankAccountNumber")}
+                          placeholder="e.g. 0123456789"
+                          required
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label>
+                          Bank <span className="text-destructive">*</span>
+                        </Label>
+                        <Popover open={bankOpen} onOpenChange={setBankOpen}>
+                          <PopoverTrigger asChild>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              role="combobox"
+                              aria-expanded={bankOpen}
+                              className="w-full justify-between font-normal"
+                            >
+                              {form.bankName || (banksLoading ? "Loading banks…" : "Select bank…")}
+                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-full p-0" align="start">
+                            <Command>
+                              <CommandInput placeholder="Search banks…" />
+                              <CommandList>
+                                <CommandEmpty>No bank found.</CommandEmpty>
+                                <CommandGroup>
+                                  {banks.map(bank => (
+                                    <CommandItem
+                                      key={bank.code}
+                                      value={bank.name}
+                                      onSelect={() => handleBankSelect(bank)}
+                                    >
+                                      <Check
+                                        className={cn(
+                                          "mr-2 h-4 w-4",
+                                          form.bankCode === bank.code ? "opacity-100" : "opacity-0"
+                                        )}
+                                      />
+                                      {bank.name}
+                                    </CommandItem>
+                                  ))}
+                                </CommandGroup>
+                              </CommandList>
+                            </Command>
+                          </PopoverContent>
+                        </Popover>
+                        <p className="text-xs text-muted-foreground">
+                          Member contributions will be deposited directly into this bank account.
+                        </p>
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
             </CardContent>
@@ -382,8 +480,12 @@ export default function ChamaNewPage() {
             </CardContent>
           </Card>
 
-          <Button type="submit" className="w-full" size="lg" disabled={createChama.isPending}>
-            {createChama.isPending ? "Creating..." : "Create Chama"}
+          {error && (
+            <p className="text-sm text-destructive bg-destructive/10 rounded-md px-3 py-2">{error}</p>
+          )}
+
+          <Button type="submit" className="w-full" disabled={createChama.isPending}>
+            {createChama.isPending ? "Creating…" : "Create Chama"}
           </Button>
         </form>
       </div>

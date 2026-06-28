@@ -28,13 +28,13 @@ args = "Start application"
 name = "API Server"
 author = "agent"
 
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "PORT=8080 pnpm --filter @workspace/api-server run dev"
-waitForPort = 8080
-
 [workflows.workflow.metadata]
 outputType = "console"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "PORT=8080 node --enable-source-maps artifacts/api-server/dist/index.mjs"
+waitForPort = 8080
 
 [[workflows.workflow]]
 name = "Start application"
@@ -64,3 +64,4 @@ externalPort = 80
 
 [userenv.shared]
 JWT_SECRET = "a429a9bd13a12ecbb52b63ec5ca048e116c4e761f315e5b38774368753b61584"
+PAYSTACK_PLATFORM_FEE_PERCENT = "2"
