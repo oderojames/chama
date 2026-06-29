@@ -88,8 +88,9 @@ export default function ContributionsPage() {
 
   // Sync phone from member data when it loads
   useEffect(() => {
-    if (myMember?.paymentPhone) setPhone(myMember.paymentPhone);
-  }, [myMember?.paymentPhone]);
+    const p = (myMember as any)?.paymentPhone;
+    if (p) setPhone(p);
+  }, [(myMember as any)?.paymentPhone]);
 
   // Handle return from Paystack redirect (card/bank payments)
   const [location] = useLocation();
